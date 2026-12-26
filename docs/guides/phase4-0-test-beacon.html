@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phase 4-0 테스트 비콘: 두 번째 ESP32</title>
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1f23; --muted:#5f6670; --line:#dcd8cf;
+  --accent:#c2410c; --board:#efebe2; --board-edge:#cfc8ba; --hole:#4a4741; --groove:#ddd6c8;
+  --num:#8a8378; --pcb:#1f2630; --pcb-ink:#e9edf2; --hl:#ff6a00; --casing:rgba(0,0,0,.30);
+  --warn-bg:#fff4e5; --warn-line:#e8962e; --note-bg:#f1f4f8; --note-line:#b8c4d4; --chip:#f1eee7; --cm:#3f7d4e; --st:#a0522d;
+}
+:root[data-theme="dark"]{
+  --bg:#15171a; --panel:#1d2025; --ink:#e8e6e1; --muted:#9aa1ab; --line:#30343b;
+  --accent:#ff8a4c; --board:#3b3f47; --board-edge:#555a64; --hole:#0c0d0f; --groove:#2e3238;
+  --num:#7d848e; --pcb:#0d1116; --pcb-ink:#d7dde4; --hl:#ffb000; --casing:rgba(255,255,255,.5);
+  --warn-bg:#2a2116; --warn-line:#a8641c; --note-bg:#1f252d; --note-line:#3c4a5c; --chip:#262a30; --cm:#86c79a; --st:#e0a27a;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171a; --panel:#1d2025; --ink:#e8e6e1; --muted:#9aa1ab; --line:#30343b;
+    --accent:#ff8a4c; --board:#3b3f47; --board-edge:#555a64; --hole:#0c0d0f; --groove:#2e3238;
+    --num:#7d848e; --pcb:#0d1116; --pcb-ink:#d7dde4; --hl:#ffb000; --casing:rgba(255,255,255,.5);
+    --warn-bg:#2a2116; --warn-line:#a8641c; --note-bg:#1f252d; --note-line:#3c4a5c; --chip:#262a30; --cm:#86c79a; --st:#e0a27a;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif}
+header{max-width:1280px;margin:0 auto;padding:22px 20px 10px;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:21px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px}
+.btn{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1280px;margin:0 auto;padding:0 20px 48px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:20px;align-items:start}
+@media (max-width:1000px){main{grid-template-columns:1fr}.stage{position:static!important}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;position:sticky;top:12px}
+.stepper{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.stepper button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:4px 11px;cursor:pointer}
+.stepper button[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.stepper button.done{border-color:var(--accent)}
+svg#bb{width:100%;height:auto;max-height:calc(100vh - 150px);display:block;user-select:none}
+@media (max-width:1000px){svg#bb{max-height:none}}
+.info{min-height:46px;margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--chip);font-size:13px;color:var(--muted)}
+.info b{color:var(--ink)}
+.side>section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.side h2{font-size:17px;margin:0 0 8px}
+.side h3{font-size:14px;margin:14px 0 6px}
+.kicker{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.04em}
+.side ul,.side ol{padding-left:20px;margin:6px 0}
+.side li{margin:3px 0}
+.note{background:var(--note-bg);border-left:3px solid var(--note-line);padding:8px 10px;border-radius:6px;margin:10px 0;font-size:13.5px}
+.warn{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px}
+.warn h2{color:var(--accent)}
+.mini{font-size:12.5px;color:var(--muted)}
+.try{font-weight:600}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:var(--chip);padding:1px 5px;border-radius:4px}
+.conns{list-style:none;padding:0!important}
+.conns li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;padding:3px 0}
+.sw{flex:0 0 auto;width:22px;height:8px;border-radius:4px;margin-top:7px;box-shadow:0 0 0 1px var(--casing)}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px}
+.legend span{display:flex;gap:8px;align-items:center}
+.check label{display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer;font-size:14px}
+.check input{margin-top:5px;accent-color:var(--accent)}
+.check input:checked+span{color:var(--muted);text-decoration:line-through}
+.code{margin:10px 0;background:var(--chip);border-radius:8px;overflow:hidden}
+.code-cap{font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);padding:6px 10px 0}
+.code pre{margin:0;padding:6px 10px 8px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+.code .l{display:grid;grid-template-columns:2.6em 1fr}
+.code .ln{color:var(--muted);opacity:.6;text-align:right;padding-right:10px;user-select:none}
+.code .tx{white-space:pre-wrap;word-break:break-word}
+.code .gap{color:var(--muted);opacity:.6;padding-left:2.6em}
+.code .cm{color:var(--cm)}
+.code .st{color:var(--st)}
+.fullcode{max-width:1240px;margin:0 auto 48px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.fullcode h2{font-size:17px;margin:0}
+.fullcode-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 6px}
+.fullcode .code pre{max-height:none}
+.fullcode .tx{white-space:pre}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--chip);border-radius:8px;padding:8px 10px;white-space:pre;overflow-x:auto;line-height:1.5}
+
+.srcfile{border-top:1px solid var(--line);padding:8px 0;position:relative}
+.srcfile summary{cursor:pointer;padding:4px 0}
+.srcfile .copy{margin:4px 0 0}
+.code .l{transition:background .15s}
+.hexbox{font:600 13px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--chip);border-radius:8px;padding:8px 10px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
+.card-table{margin:8px 0}
+
+/* SVG */
+.board{fill:var(--board);stroke:var(--board-edge);stroke-width:1.5}
+.groove{fill:var(--groove)}
+.hole{fill:var(--hole);transition:fill .12s}
+.hole.hl,.pin.hl,.mpin.hl{fill:var(--hl)!important;stroke:var(--hl);stroke-width:2.5}
+.lbl{fill:var(--num);font:600 8px ui-monospace,Menlo,monospace;text-anchor:middle}
+.cap{fill:var(--muted);font:600 11px -apple-system,"Apple SD Gothic Neo",sans-serif}
+.inner.ghost{opacity:.16;pointer-events:none}
+.ghostnote{fill:var(--muted);font:600 10px -apple-system,"Apple SD Gothic Neo",sans-serif;display:none}
+.ghostnote.on{display:block}
+.pcbtxt{fill:var(--pcb-ink);font:600 7px ui-monospace,Menlo,monospace;text-anchor:middle}
+.pcbtxt.used{font-weight:800;font-size:8px}
+.future{display:none}
+.past{opacity:.28}
+.wire .halo{opacity:0}
+.wire.now .halo{opacity:.28}
+.wire.whl .halo{opacity:.55}
+.wire .casing{stroke:var(--casing)}
+.wire{cursor:pointer}
+.comp{pointer-events:none}
+.gone{display:none!important}
+.wire.removing path:not(.halo){stroke-dasharray:7 5}
+.wire.removing .halo{opacity:.5;stroke:#d93025}
+.comp.removing{opacity:.4}
+.rmtag{fill:#d93025;font:700 9px -apple-system,"Apple SD Gothic Neo",sans-serif;text-anchor:middle}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Phase 4-0 테스트 비콘: 두 번째 ESP32</h1>
+    <div class="sub">브레드보드 없음 · ESP32 한 장과 USB 선만 쓴다</div>
+  </div>
+  <button class="btn" id="themeBtn" type="button">테마: 자동</button>
+</header>
+
+<main>
+  <div class="stage">
+    <nav class="stepper" id="stepper" aria-label="단계"></nav>
+    <svg id="bb" viewBox="0 0 680 370" role="img" aria-label="테스트 비콘 보드 그림"></svg>
+    <div class="info" id="info"></div>
+  </div>
+
+  <div class="side">
+    <section id="stepCard" aria-live="polite"></section>
+
+    <section class="warn">
+      <h2>⚠ 주의</h2>
+      <ul>
+        <li><b>ESP32가 한 장 더 필요하다.</b> 없으면 4-1부터 먼저 해도 된다. 4-2에서 다시 쓴다.</li>
+        <li><b>레이더 보드에 잘못 올리지 않는다.</b> 올릴 때 레이더 보드의 USB를 빼 두면 헷갈릴 일이 없다.</li>
+        <li>켜지는 순간에는 BOOT을 누르지 않는다. 업로드를 기다리는 상태가 되어 아무 신호도 안 나온다.</li>
+        <li>보조배터리는 전기를 적게 쓰면 스스로 꺼지는 것이 있다. 비콘이 사라지면 이것부터 본다.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>후보 핀</h2>
+      <table>
+        <thead><tr><th>용도</th><th>GPIO</th><th>그림 위치</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td>세기 바꾸기</td><td>0</td><td>보드의 BOOT 버튼</td><td>보드에 이미 달려 있다</td></tr>
+          <tr><td>표시</td><td>2</td><td>보드의 LED</td><td>보드에 따라 없을 수도 있다</td></tr>
+        </tbody>
+      </table>
+      <p class="mini">꽂는 핀은 없다. 확정한 것은 <code>docs/wiring.md</code>에 직접 적는다.</p>
+    </section>
+
+    <section>
+      <h2>전선 색</h2>
+      <div class="legend" id="legend"></div>
+      <p class="mini">이 보드에는 꽂는 전선이 없다.</p>
+    </section>
+  </div>
+</main>
+
+<section class="fullcode" id="fullcode">
+  <div class="fullcode-head"><h2>전체 코드</h2></div>
+  <p class="mini">단계 카드에 나온 조각은 모두 이 파일들에서 그대로 가져왔고, 왼쪽 숫자는 실제 줄 번호다. 파일은 이미 저장소에 있어서 복사하지 않아도 된다. 2026-12-26 사본이라, 그 뒤에 파일이 바뀌었으면 저장소 쪽이 맞다.</p>
+  <div id="fullcodeBody"></div>
+</section>
+
+<script>
+(() => {
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('bb');
+function el(tag, attrs, parent, text){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  (parent || svg).appendChild(e);
+  return e;
+}
+const g = (attrs, parent) => el('g', attrs || {}, parent);
+
+
+/* 비콘 보드: 브레드보드 없이 ESP32 한 장과 USB 선 하나뿐이라 간단히 그렸다 */
+const C = {red:'#d93025'}, C_KO = {red:'빨강'}, WIRES = [], pinLbl = {}, L = {inner:g({})};
+const alive = () => true, where = () => '', buildNets = () => {}, wireEls = [], holeEls = [];
+const ghostNote = g({});
+const info = document.getElementById('info');
+const DEFAULT_INFO = '버튼, LED, USB에 마우스를 올리면 하는 일이 나온다.';
+const PARTS = {};
+function part(id, text){ const p = g({class:'bpart', 'data-part':id, style:'cursor:help'}); PARTS[id] = [p, text]; return p; }
+{
+  const b = part('board', '<b>ESP32 보드</b> · 핀에는 아무것도 꽂지 않는다');
+  el('rect', {x:170, y:90, width:440, height:220, rx:10, fill:'#23272e', stroke:'#0f1115', 'stroke-width':2}, b);
+  el('rect', {x:400, y:135, width:190, height:130, rx:4, fill:'#b9bfc7', stroke:'#7d848c'}, b);
+  el('text', {x:495, y:205, class:'pcbtxt', style:'fill:#3b4047;font-size:15px'}, b, 'ESP32-WROOM-32');
+  for (let i = 0; i < 15; i++) for (const y of [102, 298]) el('circle', {cx:196 + i*28, cy:y, r:4.5, fill:'#d4af37'}, b);
+  const u = part('usb', '<b>USB</b> · 전원과 업로드. 올린 뒤에는 충전기나 보조배터리에 꽂아도 된다');
+  el('path', {d:'M20,200 H150', stroke:'#4a5160', 'stroke-width':14, fill:'none', 'stroke-linecap':'round'}, u);
+  el('rect', {x:140, y:172, width:56, height:56, rx:5, fill:'#b9bfc7', stroke:'#7d848c'}, u);
+  el('text', {x:168, y:205, class:'pcbtxt', style:'fill:#3b4047;font-size:12px'}, u, 'USB');
+  const btn = (id, y, t, txt) => { const p = part(id, txt);
+    el('rect', {x:222, y:y, width:34, height:26, rx:4, fill:'#c9ccd1', stroke:'#7d838b'}, p);
+    el('circle', {cx:239, cy:y + 13, r:8, fill:'#2b2f36'}, p);
+    el('text', {x:264, y:y + 17, class:'pcbtxt', style:'fill:#eaf2ff;font-size:12px;text-anchor:start'}, p, t); };
+  btn('boot', 132, 'BOOT', '<b>BOOT 버튼</b> (GPIO0) · 켜진 뒤에 누르면 보내는 세기가 9 → 0 → -12 → 9 dBm으로 바뀐다');
+  btn('en', 242, 'EN', '<b>EN 버튼</b> · 다시 켜기. 세기는 9 dBm부터 다시 시작한다');
+  const l = part('led', '<b>보드 LED</b> (GPIO2) · 세기를 바꾼 뒤 깜빡인다. 1번이면 9 dBm, 2번이면 0 dBm, 3번이면 -12 dBm');
+  el('circle', {cx:350, cy:200, r:9, fill:'#4aa3ff', stroke:'#cfe5ff', 'stroke-width':2}, l);
+  el('text', {x:350, y:226, class:'pcbtxt', style:'fill:#eaf2ff;font-size:11px'}, l, 'LED 2');
+  el('text', {x:170, y:60, class:'cap', style:'font-size:14px'}, null, '두 번째 ESP32 (테스트 비콘)');
+  el('text', {x:170, y:345, class:'cap', style:'font-size:12px'}, null, '버튼과 LED 자리는 보드마다 조금 다르다. 보드에 적힌 글자(BOOT, EN)를 보고 찾는다.');
+}
+function clearHl(){ for (const k in PARTS) PARTS[k][0].style.opacity = ''; }
+svg.addEventListener('pointerover', e => {
+  const p = e.target.closest && e.target.closest('.bpart'); if (!p) return;
+  clearHl(); info.innerHTML = PARTS[p.dataset.part][1];
+  if (p.dataset.part !== 'board') p.style.opacity = .75;
+});
+svg.addEventListener('pointerleave', () => { clearHl(); info.innerHTML = DEFAULT_INFO; });
+
+let cur = 0;
+const SRC = {"beacon.cpp": {"path": "test-beacon/src/main.cpp", "lines": ["// 테스트 비콘 (Phase 4). 두 번째 ESP32에 올린다.", "// 스마트 글라스가 없어도 레이더를 시험할 수 있게, 테스트용 회사 번호 0xFFFF로 광고만 계속 보낸다.", "//", "// 배선은 없다. USB만 꽂고, 보드에 붙어 있는 BOOT 버튼(GPIO0)을 쓴다.", "//   BOOT를 누를 때마다 송신 세기가 +9 -> 0 -> -12dBm -> +9 순서로 바뀐다.", "//   보드의 파란 LED(GPIO2)가 1, 2, 3번 깜빡여 몇 번째 세기인지 알려 준다. LED가 없는 보드도 있다.", "//", "// 광고 내용: 회사 번호 FF FF + 송신 세기 1바이트(Int8). 이름도 서비스도 없고, 연결도 안 받는다.", "#include <Arduino.h>", "#include <NimBLEDevice.h>", "", "constexpr int BOOT_BUTTON_PIN = 0;  // 켜질 때 누르고 있으면 업로드 모드로 들어간다. 켜진 뒤에는 보통 버튼처럼 쓸 수 있다", "constexpr int BOARD_LED_PIN = 2;", "constexpr uint32_t DEBOUNCE_MS = 30;", "", "// 광고를 0.1초마다 보낸다. 듣는 쪽이 1초에 여러 번 들어야 RSSI 평균이 빨리 모인다", "constexpr uint32_t ADV_INTERVAL_MS = 100;", "", "constexpr int8_t POWERS_DBM[] = {9, 0, -12};", "constexpr int POWER_COUNT = sizeof(POWERS_DBM);", "static int powerIndex = 0;", "", "static int rawState = HIGH;", "static int stableState = HIGH;", "static uint32_t rawChangedMs = 0;", "", "static void blink(int times) {", "  // 비콘은 이것 말고 할 일이 없고, 광고는 다른 곳에서 돌아서 delay()를 써도 안 끊긴다", "  for (int i = 0; i < times; i++) {", "    digitalWrite(BOARD_LED_PIN, HIGH);", "    delay(120);", "    digitalWrite(BOARD_LED_PIN, LOW);", "    delay(180);", "  }", "}", "", "static void advertise() {", "  int8_t dbm = POWERS_DBM[powerIndex];", "  NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();", "  adv->stop();", "  NimBLEDevice::setPower(dbm);", "", "  // 앞 두 바이트가 회사 번호, 그 뒤가 내용", "  const uint8_t payload[] = {0xFF, 0xFF, (uint8_t)dbm};", "  NimBLEAdvertisementData packet;", "  packet.setFlags(BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP);", "  packet.setManufacturerData(payload, sizeof(payload));", "  adv->setAdvertisementData(packet);", "  adv->setConnectableMode(BLE_GAP_CONN_MODE_NON);", "  adv->setMinInterval(ADV_INTERVAL_MS * 1000 / 625);  // 단위가 0.625ms라서 바꿔 넣었다", "  adv->setMaxInterval(ADV_INTERVAL_MS * 1000 / 625);", "", "  bool ok = adv->start();", "  // 실제로 들어간 세기도 같이 찍었다. 칩이 못 내는 값이면 가까운 값으로 바뀐다", "  Serial.printf(\"[%7lu] %s company=0xFFFF power=%ddBm actual=%ddBm interval=%lums\\n\",", "                (unsigned long)millis(), ok ? \"ADV\" : \"ERR\", dbm, NimBLEDevice::getPower(),", "                (unsigned long)ADV_INTERVAL_MS);", "  blink(powerIndex + 1);", "}", "", "void setup() {", "  Serial.begin(115200);", "  delay(1000);", "  pinMode(BOARD_LED_PIN, OUTPUT);", "  pinMode(BOOT_BUTTON_PIN, INPUT_PULLUP);", "  NimBLEDevice::init(\"\");", "  Serial.printf(\"\\n[%7lu] BOOT test-beacon addr=%s\\n\", (unsigned long)millis(),", "                NimBLEDevice::getAddress().toString().c_str());", "  advertise();", "}", "", "void loop() {", "  uint32_t now = millis();", "  int reading = digitalRead(BOOT_BUTTON_PIN);", "  if (reading != rawState) {", "    rawState = reading;", "    rawChangedMs = now;", "  }", "  if (now - rawChangedMs >= DEBOUNCE_MS && rawState != stableState) {", "    stableState = rawState;", "    if (stableState == LOW) {", "      powerIndex = (powerIndex + 1) % POWER_COUNT;", "      advertise();", "    }", "  }", "  delay(5);", "}"]}, "beacon.ini": {"path": "test-beacon/platformio.ini", "lines": ["; 테스트 비콘. 두 번째 ESP32에 올린다. 버전은 firmware/platformio.ini와 같게 맞춘다", "", "[env:esp32dev]", "platform = platformio/espressif32 @ 8.0.0", "board = esp32dev", "framework = arduino", "monitor_speed = 115200", "lib_deps =", "    h2zero/NimBLE-Arduino @ 2.5.2"]}};
+const SNIP = {"s0": {"file": "beacon.cpp", "cap": "신호 내보내기", "ranges": [[37, 59]]}, "s1": {"file": "beacon.cpp", "cap": "고를 수 있는 세기", "ranges": [[19, 20]]}, "s2": {"file": "beacon.cpp", "cap": "버튼", "ranges": [[72, 87]]}};
+// 한 줄을 HTML로: 문자열은 .st, // 뒤는 .cm
+function hlLine(t){
+  const esc = x => x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  let out = '', i = 0, inStr = false, buf = '';
+  while (i < t.length){
+    const ch = t[i];
+    if (!inStr && ch === '/' && t[i+1] === '/'){ out += esc(buf) + `<span class="cm">${esc(t.slice(i))}</span>`; return out; }
+    if (ch === '"'){
+      if (!inStr){ out += esc(buf); buf = '"'; inStr = true; }
+      else { buf += '"'; out += `<span class="st">${esc(buf)}</span>`; buf = ''; inStr = false; }
+      i++; continue;
+    }
+    if (inStr && ch === '\\'){ buf += t.slice(i, i+2); i += 2; continue; }
+    buf += ch; i++;
+  }
+  return out + esc(buf);
+}
+
+function linesHtml(file, a, b){
+  let h = '';
+  for (let n = a; n <= b; n++) h += `<div class="l" data-ln="${n}"><span class="ln">${n}</span><span class="tx">${hlLine(SRC[file].lines[n-1]) || ' '}</span></div>`;
+  return h;
+}
+// 단계 카드용 코드 조각. 떨어진 구간 사이에는 ⋮ 를 넣는다
+function code(key){
+  const s = SNIP[key];
+  const parts = s.ranges.map(([a, b]) => linesHtml(s.file, a, b));
+  return `<div class="code"><div class="code-cap">${SRC[s.file].path} · ${s.cap}</div><pre>${parts.join('<div class="gap">⋮</div>')}</pre></div>`;
+}
+document.getElementById('fullcodeBody').innerHTML = Object.keys(SRC).map((f, i) =>
+  `<details class="srcfile"${i === 0 ? ' open' : ''}><summary><code>${SRC[f].path}</code> <span class="mini">${SRC[f].lines.length}줄</span></summary>
+   <button class="btn copy" type="button" data-file="${f}">전체 복사</button><div class="code"><pre>${linesHtml(f, 1, SRC[f].lines.length)}</pre></div></details>`).join('');
+
+// 전체 복사: 줄 번호 없이 파일 원문 그대로 클립보드에 넣는다
+document.getElementById('fullcodeBody').addEventListener('click', async (e) => {
+  const btn = e.target.closest('.copy'); if (!btn) return;
+  const text = SRC[btn.dataset.file].lines.join('\n') + '\n';
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  btn.textContent = '복사됨 ✓';
+  setTimeout(() => { btn.textContent = '전체 복사'; }, 1500);
+});
+
+const STEPS = [{"full": true, "short": "왜", "title": "왜 비콘이 따로 필요한가", "html": "<p>4-1과 4-2에서는 레이더 보드가 주변 블루투스 신호를 듣는다. 그런데 남의 기기는 언제 나타나고 얼마나 센지 알 수 없어서, 숫자가 틀려도 코드 탓인지 알 길이 없다.<\/p><p>그래서 무엇을 얼마나 자주 보내는지 아는 보드를 하나 두었다. 이것이 제대로 잡히면 듣는 코드는 맞다고 볼 수 있다.<\/p>"}, {"full": true, "short": "신호", "title": "내보내는 신호 3바이트", "html": "<div class=\"hexbox\">FF FF 09\n│  │  └ 보내는 세기 9dBm\n└──┴ 제조사 번호 0xFFFF<\/div><p>0xFFFF는 실제 회사에 주지 않는 번호라 연습용으로 쓴다. 이름도 서비스도 넣지 않았고, 붙을 수 없게 했다.<\/p>[[code:s0]]"}, {"full": true, "short": "세기", "title": "세기를 바꿔 거리를 흉내 내기", "html": "<p>방 안에서 10m를 걸어 다니며 재기는 번거롭다. 세기를 낮추면 멀어진 것과 비슷하게 잡힌다. BOOT 버튼을 누를 때마다 9, 0, -12 dBm을 돈다.<\/p>[[code:s1]][[code:s2]]"}, {"full": true, "short": "체크", "title": "전원 넣기 전 체크리스트", "html": "<div class=\"check\" id=\"checklist\"><\/div>"}, {"full": true, "short": "업로드", "title": "비콘 보드에 올리기", "html": "<ol><li><b>레이더 보드의 USB를 빼고<\/b> 비콘 보드만 꽂는다<\/li><li><b>폴더 이동<\/b>: <code>cd ~/Documents/Workspace/Esp32/ble-radar/test-beacon<\/code><\/li><li><b>빌드<\/b>: <code>pio run<\/code><\/li><li><b>USB 포트 확인<\/b>: <code>pio device list<\/code><\/li><li><b>업로드<\/b>: <code>pio run -t upload<\/code><\/li><li><b>모니터<\/b>: <code>pio device monitor<\/code><\/li><\/ol><div class=\"note\"><b>두 보드를 같이 꽂아야 하면<\/b> 이름을 정해서 올린다: <code>pio run -t upload --upload-port /dev/cu.usbserial-XXXX<\/code>. 모니터는 <code>pio device monitor -p /dev/cu.usbserial-XXXX<\/code>.<\/div><div class=\"note\"><b>자주 막히는 곳<\/b><ul><li><code>Connecting....____<\/code>에서 멈춘다: 보드의 <b>BOOT 버튼을 누른 채로<\/b> 다시 업로드하고 <code>Writing at …<\/code>가 보이면 뗀다.<\/li><li><code>could not open port<\/code>나 <code>Resource busy<\/code>: 모니터가 켜져 있다. 모니터를 끄고 업로드한다.<\/li><li>모니터에 아무것도 안 나온다: 보드의 <b>EN 버튼<\/b>을 누르면 처음부터 다시 나온다.<\/li><\/ul><\/div>"}, {"full": true, "short": "확인", "title": "올린 뒤 확인", "html": "<p>순서대로 본다. 어디서 멈췄는지가 곧 문제의 위치다. 같은 내용이 PasteCheck용으로 <code>docs/checklists/phase4-0.txt<\/code>에도 있다.<\/p><h3>시리얼<\/h3><ol><li>BOOT test-beacon addr=… 줄이 보인다<br><span class=\"mini\">주소의 끝 여섯 자리를 적어 둔다. 4-2에서 찾을 때 쓴다<\/span><\/li><li>ADV company=0xFFFF power=9dBm 줄이 보인다<br><span class=\"mini\">actual이 power와 다르면 그 숫자도 적는다<\/span><\/li><\/ol><h3>BOOT 버튼<\/h3><ol><li>한 번 누르면 power=0dBm이 찍히고 보드 LED가 두 번 깜빡인다<\/li><li>한 번 더 누르면 power=-12dBm이 찍히고 세 번 깜빡인다<\/li><li>한 번 더 누르면 9dBm으로 돌아오고 한 번 깜빡인다<\/li><\/ol><h3>nRF Connect 스캔<\/h3><ol><li>이름 없는 기기 중에 제조사 번호가 0xFFFF인 것이 있다<br><span class=\"mini\">보드를 폰에 바짝 붙이면 목록에서 신호가 제일 세다<\/span><\/li><li>제조사 데이터 끝 바이트가 09다<br><span class=\"mini\">세기를 바꾸면 00, F4로 바뀐다<\/span><\/li><li>Connect 버튼이 없거나 눌러도 붙지 않는다<br><span class=\"mini\">신호만 보내게 만들었다<\/span><\/li><li>BOOT으로 세기를 낮추면 RSSI 숫자도 작아진다<\/li><\/ol>"}, {"full": true, "short": "예측", "title": "예측 질문", "html": "<p>먼저 답을 적고, 그다음 직접 해 보고 시리얼로 맞춰 본다.<\/p><ol><li>비콘을 폰 바로 옆에 두고 세기를 9에서 -12로 낮추면 RSSI는 몇쯤 줄까?<\/li><li>비콘과 폰 사이를 손으로 감싸면 숫자가 어떻게 될까?<\/li><li>가만히 둔 비콘의 RSSI는 계속 같은 숫자일까?<\/li><\/ol><h3>이렇게 보이면 펌웨어의 여기<\/h3><table class=\"card-table\"><thead><tr><th>보이는 것<\/th><th>볼 곳<\/th><\/tr><\/thead><tbody><tr><td><code>BOOT<\/code> 다음에 <code>ADV<\/code> 대신 <code>ERR<\/code>가 나온다<\/td><td><code>test-beacon/src/main.cpp:37<\/code><\/td><\/tr><tr><td>버튼을 눌러도 줄이 안 나온다<\/td><td><code>test-beacon/src/main.cpp:72<\/code><\/td><\/tr><tr><td>LED만 안 깜빡인다<\/td><td>보드에 LED가 없을 수 있다. 코드는 <code>test-beacon/src/main.cpp:27<\/code><\/td><\/tr><\/tbody><\/table>"}, {"full": true, "short": "키워드", "title": "키워드", "html": "<p>광고 간격 · 제조사 데이터 · Company ID · 송신 세기(dBm) · RSSI<\/p><p>확인이 끝나면 비콘은 충전기에 꽂아 두고, 레이더 보드를 다시 Mac에 꽂는다.<\/p>"}];
+STEPS.forEach(s => { s.html = s.html.replace(/\[\[code:(\w+)\]\]/g, (_, k) => code(k)); });
+
+const CHECKS = ["비콘으로 쓸 보드에 아무 선도 꽂혀 있지 않다", "레이더 보드의 USB를 뺐다", "두 보드에 이름표를 붙였다"];
+
+const stepper = document.getElementById('stepper');
+const stepBtns = STEPS.map((s, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = `${i} ${s.short}`;
+  b.addEventListener('click', () => go(i));
+  stepper.appendChild(b); return b;
+});
+const legend = document.getElementById('legend');
+
+const card = document.getElementById('stepCard');
+const LAST = STEPS.length - 1;
+function render(){
+  buildNets();
+  document.querySelectorAll('[data-step]').forEach(e => {
+    const s = +e.dataset.step;
+    e.classList.toggle('future', s > cur);
+    e.classList.toggle('past', !STEPS[cur].full && s < cur && !e.hasAttribute('data-keep'));
+    e.classList.toggle('now', s === cur);
+    if (e.dataset.until != null){
+      const u = +e.dataset.until;
+      e.classList.toggle('gone', cur > u);          // 뺀 뒤에는 안 보인다
+      e.classList.toggle('removing', cur === u);    // 빼는 단계에서는 점선으로
+      if (cur === u) e.classList.remove('past');
+    }
+  });
+  L.inner.classList.toggle('ghost', true);
+  ghostNote.classList.toggle('on', true);
+  for (const k in pinLbl){ pinLbl[k].classList.remove('used'); pinLbl[k].style.fill = ''; }
+  WIRES.forEach(w => { if (w.pin && alive(w)){ const t = pinLbl[w.pin]; t.classList.add('used'); t.style.fill = w.s === cur || STEPS[cur].full ? C[w.c] === C.black ? '#fff' : C[w.c] : ''; } });
+
+  stepBtns.forEach((b, i) => { b.toggleAttribute('aria-current', false); b.classList.toggle('done', i < cur); if (i === cur) b.setAttribute('aria-current', 'step'); });
+  const s = STEPS[cur];
+  const now = WIRES.filter(w => w.s === cur);
+  let conns = '';
+  if (now.length){
+    conns = '<h3>이 단계 전선</h3><ul class="conns">' + now.map(w =>
+      `<li><i class="sw" style="background:${C[w.c]}"></i><span><b>${w.name}</b><br><span class="mini">${where(w.a)} → ${where(w.b)} · ${C_KO[w.c]}</span></span></li>`).join('') + '</ul>';
+  }
+  const rm = WIRES.filter(w => w.until === cur);
+  if (rm.length){
+    conns += '<h3>이 단계에서 뺄 선</h3><ul class="conns">' + rm.map(w =>
+      `<li><i class="sw" style="background:${C[w.c]}"></i><span><b>뺀다: ${w.name}</b><br><span class="mini">${where(w.a)} → ${where(w.b)} · ${C_KO[w.c]} · 그림에 점선</span></span></li>`).join('') + '</ul>';
+  }
+  card.innerHTML = `<div class="kicker">STEP ${cur} / ${LAST}</div><h2>${s.title}</h2>${s.html}${conns}
+    <div class="nav"><button class="btn" id="prev" type="button">← 이전</button><button class="btn primary" id="next" type="button">다음 →</button></div>`;
+  const prev = document.getElementById('prev'), next = document.getElementById('next');
+  prev.disabled = cur === 0; next.disabled = cur === LAST;
+  prev.addEventListener('click', () => go(cur - 1));
+  next.addEventListener('click', () => go(cur + 1));
+  const box = document.getElementById('checklist');
+  if (box){
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem('p40-check') || '[]'); } catch (e) {}
+    CHECKS.forEach((t, i) => {
+      const lab = document.createElement('label');
+      lab.innerHTML = `<input type="checkbox" ${saved[i] ? 'checked' : ''}><span>${t}</span>`;
+      lab.querySelector('input').addEventListener('change', () => {
+        const st = [...box.querySelectorAll('input')].map(x => x.checked);
+        try { localStorage.setItem('p40-check', JSON.stringify(st)); } catch (e) {}
+      });
+      box.appendChild(lab);
+    });
+  }
+  clearHl(); info.innerHTML = DEFAULT_INFO;
+}
+function go(i){
+  cur = Math.max(0, Math.min(LAST, i));
+  history.replaceState(null, '', '#step=' + cur);
+  render();
+}
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea')) return;
+  if (e.key === 'ArrowRight') go(cur + 1);
+  if (e.key === 'ArrowLeft') go(cur - 1);
+});
+
+/* 테마 */
+const themeBtn = document.getElementById('themeBtn');
+const THEMES = [['auto','자동'],['light','라이트'],['dark','다크']];
+let ti = 0;
+try { const t = localStorage.getItem('p40-theme'); ti = Math.max(0, THEMES.findIndex(x => x[0] === t)); } catch (e) {}
+function applyTheme(){
+  const [k, name] = THEMES[ti];
+  if (k === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', k);
+  themeBtn.textContent = '테마: ' + name;
+  try { localStorage.setItem('p40-theme', k); } catch (e) {}
+}
+themeBtn.addEventListener('click', () => { ti = (ti + 1) % THEMES.length; applyTheme(); });
+applyTheme();
+
+
+const m = /step=(\d+)/.exec(location.hash);
+go(m ? +m[1] : 0);
+})();
+</script>
+</body>
+</html>
