@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phase 1-0 OLED Hello World — 브레드보드 배치 가이드</title>
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1f23; --muted:#5f6670; --line:#dcd8cf;
+  --accent:#c2410c; --board:#efebe2; --board-edge:#cfc8ba; --hole:#4a4741; --groove:#ddd6c8;
+  --num:#8a8378; --pcb:#1f2630; --pcb-ink:#e9edf2; --hl:#ff6a00; --casing:rgba(0,0,0,.30);
+  --warn-bg:#fff4e5; --warn-line:#e8962e; --note-bg:#f1f4f8; --note-line:#b8c4d4; --chip:#f1eee7;
+}
+:root[data-theme="dark"]{
+  --bg:#15171a; --panel:#1d2025; --ink:#e8e6e1; --muted:#9aa1ab; --line:#30343b;
+  --accent:#ff8a4c; --board:#3b3f47; --board-edge:#555a64; --hole:#0c0d0f; --groove:#2e3238;
+  --num:#7d848e; --pcb:#0d1116; --pcb-ink:#d7dde4; --hl:#ffb000; --casing:rgba(255,255,255,.5);
+  --warn-bg:#2a2116; --warn-line:#a8641c; --note-bg:#1f252d; --note-line:#3c4a5c; --chip:#262a30;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171a; --panel:#1d2025; --ink:#e8e6e1; --muted:#9aa1ab; --line:#30343b;
+    --accent:#ff8a4c; --board:#3b3f47; --board-edge:#555a64; --hole:#0c0d0f; --groove:#2e3238;
+    --num:#7d848e; --pcb:#0d1116; --pcb-ink:#d7dde4; --hl:#ffb000; --casing:rgba(255,255,255,.5);
+    --warn-bg:#2a2116; --warn-line:#a8641c; --note-bg:#1f252d; --note-line:#3c4a5c; --chip:#262a30;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif}
+header{max-width:1280px;margin:0 auto;padding:22px 20px 10px;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:21px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px}
+.btn{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1280px;margin:0 auto;padding:0 20px 48px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:20px;align-items:start}
+@media (max-width:1000px){main{grid-template-columns:1fr}.stage{position:static!important}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;position:sticky;top:12px}
+.stepper{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.stepper button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:4px 11px;cursor:pointer}
+.stepper button[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.stepper button.done{border-color:var(--accent)}
+svg#bb{width:100%;height:auto;max-height:calc(100vh - 150px);display:block;user-select:none}
+@media (max-width:1000px){svg#bb{max-height:none}}
+.info{min-height:46px;margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--chip);font-size:13px;color:var(--muted)}
+.info b{color:var(--ink)}
+.side>section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.side h2{font-size:17px;margin:0 0 8px}
+.side h3{font-size:14px;margin:14px 0 6px}
+.kicker{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.04em}
+.side ul,.side ol{padding-left:20px;margin:6px 0}
+.side li{margin:3px 0}
+.note{background:var(--note-bg);border-left:3px solid var(--note-line);padding:8px 10px;border-radius:6px;margin:10px 0;font-size:13.5px}
+.warn{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px}
+.warn h2{color:var(--accent)}
+.mini{font-size:12.5px;color:var(--muted)}
+.try{font-weight:600}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:var(--chip);padding:1px 5px;border-radius:4px}
+.conns{list-style:none;padding:0!important}
+.conns li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;padding:3px 0}
+.sw{flex:0 0 auto;width:22px;height:8px;border-radius:4px;margin-top:7px;box-shadow:0 0 0 1px var(--casing)}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px}
+.legend span{display:flex;gap:8px;align-items:center}
+.check label{display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer;font-size:14px}
+.check input{margin-top:5px;accent-color:var(--accent)}
+.check input:checked+span{color:var(--muted);text-decoration:line-through}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--chip);border-radius:8px;padding:8px 10px;white-space:pre;overflow-x:auto;line-height:1.5}
+
+/* SVG */
+.board{fill:var(--board);stroke:var(--board-edge);stroke-width:1.5}
+.groove{fill:var(--groove)}
+.hole{fill:var(--hole);transition:fill .12s}
+.hole.hl,.pin.hl,.mpin.hl{fill:var(--hl)!important;stroke:var(--hl);stroke-width:2.5}
+.lbl{fill:var(--num);font:600 8px ui-monospace,Menlo,monospace;text-anchor:middle}
+.cap{fill:var(--muted);font:600 11px -apple-system,"Apple SD Gothic Neo",sans-serif}
+.inner.ghost{opacity:.16;pointer-events:none}
+.ghostnote{fill:var(--muted);font:600 10px -apple-system,"Apple SD Gothic Neo",sans-serif;display:none}
+.ghostnote.on{display:block}
+.pcbtxt{fill:var(--pcb-ink);font:600 7px ui-monospace,Menlo,monospace;text-anchor:middle}
+.pcbtxt.used{font-weight:800;font-size:8px}
+.future{display:none}
+.past{opacity:.28}
+.wire .halo{opacity:0}
+.wire.now .halo{opacity:.28}
+.wire.whl .halo{opacity:.55}
+.wire .casing{stroke:var(--casing)}
+.wire{cursor:pointer}
+.comp{pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Phase 1-0 OLED Hello World — 브레드보드 배치 가이드</h1>
+    <div class="sub">400홀 브레드보드 2장 · DOIT ESP32 DevKit V1 30핀 기준 · 핀 번호는 모두 <b>후보</b></div>
+  </div>
+  <button class="btn" id="themeBtn" type="button">테마: 자동</button>
+</header>
+
+<main>
+  <div class="stage">
+    <nav class="stepper" id="stepper" aria-label="단계"></nav>
+    <svg id="bb" viewBox="0 0 680 870" role="img" aria-label="브레드보드 위에서 본 배치도"></svg>
+    <div class="info" id="info"></div>
+  </div>
+
+  <div class="side">
+    <section id="stepCard" aria-live="polite"></section>
+
+    <section class="warn">
+      <h2>⚠ 주의</h2>
+      <ul>
+        <li><b>OLED VCC는 3V3에 꽂는다.</b> 모듈 대부분은 5V도 받지만, 모듈 안의 풀업 저항이 SDA·SCL을 VCC 전압까지 끌어올린다. 5V에 꽂으면 신호선에 5V가 걸리고, ESP32 GPIO는 3.3V까지다.</li>
+        <li><b>OLED 핀 순서는 제품마다 다르다.</b> GND·VCC·SCL·SDA인 것도 있고 VCC·GND·SCL·SDA인 것도 있다. 그림 말고 <b>모듈에 적힌 글자</b>를 보고 꽂는다. GND와 VCC가 바뀌면 모듈이 망가질 수 있다.</li>
+        <li><b>핀이 4개인지 확인한다.</b> 7핀(GND·VCC·D0·D1·RES·DC·CS)이면 SPI형이라 이 가이드와 배선이 다르다.</li>
+        <li>GPIO21·22는 strapping 핀이나 플래시 핀과 겹치지 않는다. ESP32 Arduino의 기본 I2C 핀이라 따로 지정하지 않아도 된다.</li>
+        <li>배선은 <b>USB를 뺀 상태</b>에서만 바꾼다.</li>
+        <li>핀은 모두 후보다. 내 보드의 실크스크린(핀 옆 글자)을 보고 확정한 뒤, 실제로 꽂은 핀은 <code>docs/wiring.md</code> 표에 <b>직접</b> 적는다.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>확인할 것</h2>
+      <ul>
+        <li><b>칩 이름</b>: 0.96인치는 대부분 <b>SSD1306</b>이다. 모듈 뒷면이나 판매 페이지에 <b>SH1106</b>이라고 적혀 있으면 라이브러리 선택이 달라진다.</li>
+        <li><b>I2C 주소</b>: 보통 <code>0x3C</code>, 가끔 <code>0x3D</code>다. 뒷면에 주소 선택 저항(0x78/0x7A 표기)이 있는 모듈도 있다. 표기값은 8비트라 실제 주소는 그 절반(0x3C/0x3D)이다. 추측하지 말고 스캔으로 확인한다.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>후보 핀</h2>
+      <table>
+        <thead><tr><th>용도</th><th>GPIO</th><th>그림 위치</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td>OLED VCC</td><td>3V3</td><td>B-j30</td><td>3.3V</td></tr>
+          <tr><td>OLED GND</td><td>GND</td><td>B − 레일</td><td>A29 GND 핀에서 연결</td></tr>
+          <tr><td>OLED SDA</td><td>21</td><td>B-j20</td><td>I2C 기본 핀</td></tr>
+          <tr><td>OLED SCL</td><td>22</td><td>B-j17</td><td>I2C 기본 핀</td></tr>
+          <tr><td>1-1 예약</td><td>18 / 19</td><td>B-j22 / B-j21</td><td>초음파 Trig / Echo</td></tr>
+          <tr><td>1-1 예약</td><td>26 / 25</td><td>A-a24 / A-a23</td><td>LED / 부저</td></tr>
+        </tbody>
+      </table>
+      <p class="mini">위치는 ESP32 핀이 꽂힌 구멍이다. 전선은 같은 세로줄의 빈 구멍에 꽂는다. OLED 배선은 1-1 가이드와 똑같아서 1-1로 넘어갈 때 다시 꽂지 않는다.</p>
+      <p class="mini">확정한 핀은 <code>docs/wiring.md</code>에 직접 적는다.</p>
+    </section>
+
+    <section>
+      <h2>전선 색</h2>
+      <div class="legend" id="legend"></div>
+      <p class="mini">빨강 5V, 주황 3.3V, 검정 GND. 나머지 색은 신호선이다. 이번에는 5V(빨강)를 쓰지 않는다. 실제 전선 색이 달라도 이 규칙만 지키면 나중에 디버깅이 쉽다.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('bb');
+function el(tag, attrs, parent, text){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  (parent || svg).appendChild(e);
+  return e;
+}
+const g = (attrs, parent) => el('g', attrs || {}, parent);
+
+/* ---------- 좌표 ---------- */
+const P = 18, X = c => 70 + (30 - c) * P;   // 실제 보드처럼 왼쪽이 30열, 오른쪽이 1열
+const ROWS = 'abcdefghij';
+const ROWY = {A:{}, B:{}};
+[104,122,140,158,176,230,248,266,284,302].forEach((y,i)=>ROWY.A[ROWS[9-i]] = y);
+[430,448,466,484,502,556,574,592,610,628].forEach((y,i)=>ROWY.B[ROWS[9-i]] = y);
+const RAILY = {'A-':56,'A+':74,'A-i':330,'A+i':348,'B-i':382,'B+i':400,'B-':658,'B+':676};
+const RAIL_LINE = {'A-':47,'A+':83,'A-i':321,'A+i':357,'B-i':373,'B+i':409,'B-':649,'B+':685};
+const RAILCOLS = [];
+for (let k = 0; k < 5; k++) for (let j = 0; j < 5; j++) RAILCOLS.push(31 - (2 + k*6 + j));
+const RAIL_NAME = {'A+':'A 위쪽 + 레일','A-':'A 위쪽 − 레일','B-':'B 아래쪽 − 레일','B+':'B 아래쪽 + 레일',
+  'A-i':'A 안쪽 − 레일(떼어냄)','A+i':'A 안쪽 + 레일(떼어냄)','B+i':'B 안쪽 + 레일(떼어냄)','B-i':'B 안쪽 − 레일(떼어냄)'};
+
+const TOP = ['VIN','GND','13','12','14','27','26','25','33','32','35','34','VN','VP','EN'];   // A a행, 30~16열 (왼→오)
+const BOT = ['3V3','GND','15','2','4','16','17','5','18','19','21','RX0','TX0','22','23'];    // B j행, 30~16열 (왼→오)
+const PIN_ALIAS = {VN:'VN (GPIO39)', VP:'VP (GPIO36)', RX0:'RX0 (GPIO3)', TX0:'TX0 (GPIO1)', EN:'EN (리셋)'};
+const PIN_ROLE = {'21':'OLED SDA 후보','22':'OLED SCL 후보',
+  '18':'1-1 예약 (Trig)','19':'1-1 예약 (Echo)','26':'1-1 예약 (LED)','25':'1-1 예약 (부저)',
+  '27':'1-2 예약','32':'1-2 예약 (ADC1)','34':'1-2 예약 (입력 전용)',
+  '0':'strapping — 피함','2':'strapping — 피함','5':'strapping — 피함','12':'strapping — 피함','15':'strapping — 피함',
+  '35':'입력 전용','VN':'입력 전용','VP':'입력 전용'};
+const pinName = p => /^\d+$/.test(p) ? 'GPIO' + p : (PIN_ALIAS[p] || p);
+function espPinOf(node){
+  let m = /^A(\d+)fj$/.exec(node); if (m && +m[1] >= 16 && +m[1] <= 30) return TOP[30 - +m[1]];
+  m = /^B(\d+)ae$/.exec(node);     if (m && +m[1] >= 16 && +m[1] <= 30) return BOT[30 - +m[1]];
+  return null;
+}
+
+const MODPIN = {
+  'oled.GND':[124,778],'oled.VCC':[142,778],'oled.SCL':[160,778],'oled.SDA':[178,778]
+};
+const MOD_NAME = m => m.replace('oled.','OLED ');
+
+const C = {red:'#d93025',orange:'#f08c00',black:'#222222',blue:'#1a73e8',green:'#188038',
+  purple:'#8e44ad',pink:'#e754a6',cyan:'#00a3bf',yellow:'#e0b400',brown:'#9c6b30'};
+const C_KO = {red:'빨강',orange:'주황',black:'검정',blue:'파랑',green:'초록',purple:'보라',pink:'분홍',cyan:'하늘',yellow:'노랑',brown:'갈색'};
+
+/* ---------- 전선 ---------- */
+const WIRES = [
+  {s:2,c:'black', a:{h:['A','e',29]}, b:{r:['A-',28]}, bow:-0.22, name:'GND → A − 레일', pin:'A29'},
+  {s:2,c:'black', a:{r:['A-',1]},  b:{r:['B-',1]}, via:[[634,56],[634,658]], name:'A − 레일 ↔ B − 레일 (두 보드 GND 묶기, 긴 점퍼)'},
+
+  {s:3,c:'orange',a:{m:'oled.VCC'}, b:{h:['B','f',30]}, bow:0.08,  name:'OLED VCC ← 3V3 핀 줄', pin:'B30'},
+  {s:3,c:'black', a:{m:'oled.GND'}, b:{r:['B-',29]},  bow:0.12,  name:'OLED GND → B − 레일'},
+  {s:3,c:'green', a:{m:'oled.SCL'}, b:{h:['B','g',17]}, bow:0.06,  name:'OLED SCL → GPIO22 (후보)', pin:'B17'},
+  {s:3,c:'blue',  a:{m:'oled.SDA'}, b:{h:['B','f',20]}, bow:-0.06, name:'OLED SDA → GPIO21 (후보)', pin:'B20'},
+];
+const LABELS = [];
+
+function pt(s){
+  if (s.h) return [X(s.h[2]), ROWY[s.h[0]][s.h[1]]];
+  if (s.r) return [X(s.r[1]), RAILY[s.r[0]]];
+  return MODPIN[s.m];
+}
+function nodeOf(s){
+  if (s.h){ const [b,r,c] = s.h; return b + c + ('abcde'.includes(r) ? 'ae' : 'fj'); }
+  if (s.r) return s.r[0];
+  return s.m;
+}
+function where(s){
+  if (s.h) return `${s.h[0]}-${s.h[1]}${s.h[2]}`;
+  if (s.r) return `${RAIL_NAME[s.r[0]]} ${s.r[1]}열`;
+  return MOD_NAME(s.m) + ' 핀';
+}
+function roundedPoly(pts, r){
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length - 1; i++){
+    const [px,py] = pts[i-1], [cx,cy] = pts[i], [nx,ny] = pts[i+1];
+    const l1 = Math.hypot(cx-px, cy-py), l2 = Math.hypot(nx-cx, ny-cy);
+    const r1 = Math.min(r, l1/2), r2 = Math.min(r, l2/2);
+    const ax = cx + (px-cx)*r1/l1, ay = cy + (py-cy)*r1/l1;
+    const bx = cx + (nx-cx)*r2/l2, by = cy + (ny-cy)*r2/l2;
+    d += ` L${ax},${ay} Q${cx},${cy} ${bx},${by}`;
+  }
+  const l = pts[pts.length-1];
+  return d + ` L${l[0]},${l[1]}`;
+}
+function wirePath(w){
+  const a = pt(w.a), b = pt(w.b);
+  if (w.via) return roundedPoly([a, ...w.via, b], 12);
+  const dx = b[0]-a[0], dy = b[1]-a[1], L = Math.hypot(dx, dy);
+  const k = (w.bow || 0) * L, mx = (a[0]+b[0])/2 - dy/L*k, my = (a[1]+b[1])/2 + dx/L*k;
+  return `M${a[0]},${a[1]} Q${mx},${my} ${b[0]},${b[1]}`;
+}
+
+/* ---------- 레이어 ---------- */
+const L = {
+  board: g({id:'lBoard'}), holes: g({id:'lHoles'}), inner: g({id:'lInner', class:'inner'}),
+  esp: g({id:'lEsp'}), comp: g({id:'lComp'}), mods: g({id:'lMods'}), wires: g({id:'lWires'})
+};
+// 안쪽 레일은 holes 레이어보다 위, ESP32보다 아래
+svg.insertBefore(L.inner, L.esp);
+
+/* 보드 */
+function drawBoard(name, y0, y1, grooveY){
+  el('rect', {x:40, y:y0, width:582, height:y1-y0, rx:6, class:'board'}, L.board);
+  el('rect', {x:46, y:grooveY-10, width:570, height:20, rx:3, class:'groove'}, L.board);
+  for (let c = 1; c <= 30; c++) el('text', {x:X(c), y:grooveY+3, class:'lbl'}, L.board, c);
+  for (const r of ROWS){
+    const y = ROWY[name][r] + 3;
+    el('text', {x:54, y, class:'lbl'}, L.board, r);
+    el('text', {x:609, y, class:'lbl'}, L.board, r);
+  }
+}
+drawBoard('A', 40, 364, 203);
+drawBoard('B', 366, 692, 529);
+el('text', {x:40, y:30, class:'cap'}, L.board, '보드 A — GND 레일 (1-1부터 LED·부저·5V)');
+el('text', {x:626, y:712, class:'cap', 'text-anchor':'end'}, L.board, '보드 B — 센서 · GND 레일');
+
+const holeEls = [];
+function hole(x, y, n, id, parent){
+  const h = el('rect', {x:x-4, y:y-4, width:8, height:8, rx:1.6, class:'hole', 'data-n':n, 'data-id':id}, parent);
+  holeEls.push(h); return h;
+}
+for (const b of ['A','B']) for (const r of ROWS) for (let c = 1; c <= 30; c++)
+  hole(X(c), ROWY[b][r], b + c + ('abcde'.includes(r) ? 'ae' : 'fj'), `${b}-${r}${c}`, L.holes);
+
+for (const key in RAILY){
+  const parent = key.endsWith('i') ? L.inner : L.holes;
+  const isPlus = key.includes('+');
+  el('line', {x1:62, x2:600, y1:RAIL_LINE[key], y2:RAIL_LINE[key], stroke:isPlus ? '#d93025' : '#1a73e8', 'stroke-width':1.6}, parent);
+  el('text', {x:52, y:RAILY[key]+3, class:'lbl', fill:isPlus ? '#d93025' : '#1a73e8', style:'fill:'+(isPlus ? '#d93025' : '#1a73e8')}, parent, isPlus ? '+' : '−');
+  el('text', {x:611, y:RAILY[key]+3, class:'lbl', style:'fill:'+(isPlus ? '#d93025' : '#1a73e8')}, parent, isPlus ? '+' : '−');
+  for (const c of RAILCOLS) hole(X(c), RAILY[key], key, RAIL_NAME[key], parent);
+}
+const ghostNote = el('text', {x:378, y:358, class:'ghostnote'}, svg, '안쪽 레일 2줄은 떼어냄 (흐리게 표시)');
+
+/* ESP32 */
+const esp = g({'data-step':1, 'data-keep':'1'}, L.esp);
+el('rect', {x:18, y:344, width:30, height:44, rx:3, fill:'#b9bfc7', stroke:'#7d848c'}, esp);
+el('text', {x:33, y:369, class:'pcbtxt', style:'fill:#3b4047', transform:'rotate(-90 33 366)'}, esp, 'USB');
+el('rect', {x:44, y:293, width:290, height:146, rx:6, fill:'var(--pcb)', stroke:'#000', 'stroke-opacity':.4}, esp);
+el('rect', {x:142, y:332, width:150, height:70, rx:3, fill:'#c7cbd1', stroke:'#8d939b'}, esp);
+el('text', {x:217, y:364, class:'pcbtxt', style:'fill:#3b4047;font-size:9px'}, esp, 'ESP32-WROOM-32');
+el('text', {x:217, y:377, class:'pcbtxt', style:'fill:#5b6067'}, esp, 'DOIT DevKit V1 · 30핀');
+el('rect', {x:292, y:332, width:38, height:70, rx:2, fill:'#13181e'}, esp);
+el('path', {d:'M298 340 h26 v10 h-20 v10 h20 v10 h-20 v10 h20 v10 h-26', fill:'none', stroke:'#c9a227', 'stroke-width':1.6}, esp);
+el('rect', {x:58, y:338, width:16, height:12, rx:2, fill:'#d7dbe0'}, esp);
+el('rect', {x:58, y:382, width:16, height:12, rx:2, fill:'#d7dbe0'}, esp);
+el('text', {x:66, y:362, class:'pcbtxt'}, esp, 'EN');
+el('text', {x:66, y:378, class:'pcbtxt'}, esp, 'BOOT');
+el('text', {x:112, y:369, class:'pcbtxt', style:'font-size:8px'}, esp, '← USB');
+const pinLbl = {};
+function espRow(names, board, row, labelY){
+  names.forEach((nm, i) => {
+    const c = 30 - i, x = X(c), y = ROWY[board][row];
+    const n = board === 'A' ? `A${c}fj` : `B${c}ae`;
+    holeEls.push(el('rect', {x:x-4.5, y:y-4.5, width:9, height:9, rx:1.5, fill:'#d4af37', class:'pin', 'data-n':n, 'data-id':`ESP32 ${pinName(nm)} 핀 (${board}-${row}${c})`}, esp));
+    pinLbl[board + c] = el('text', {x, y:labelY, class:'pcbtxt'}, esp, nm);
+  });
+}
+espRow(TOP, 'A', 'a', 320);
+espRow(BOT, 'B', 'j', 418);
+
+/* 부품 */
+const BAND = {'1k':['#7b4a1e','#111','#d33','#c9a227'], '220':['#d33','#d33','#7b4a1e','#c9a227']};
+function resistor(step, b, row, c1, c2, val, label){
+  const gr = g({'data-step':step, class:'comp'}, L.comp);
+  const x1 = X(c1), x2 = X(c2), y = ROWY[b][row], cx = (x1+x2)/2;
+  el('line', {x1, x2, y1:y, y2:y, stroke:'#9aa0a6', 'stroke-width':2.2}, gr);
+  el('circle', {cx:x1, cy:y, r:2.8, fill:'#9aa0a6'}, gr);
+  el('circle', {cx:x2, cy:y, r:2.8, fill:'#9aa0a6'}, gr);
+  el('rect', {x:cx-15, y:y-5.5, width:30, height:11, rx:5, fill:'#e3c89a', stroke:'#a88b5c'}, gr);
+  BAND[val].forEach((col, i) => el('rect', {x:cx-10 + i*5 + (i === 3 ? 3 : 0), y:y-5.5, width:2.6, height:11, fill:col}, gr));
+  el('text', {x:cx, y:y-8, class:'lbl', style:'fill:var(--ink);font-size:7.5px'}, gr, label);
+}
+/* 모듈 */
+const modPinEls = [];
+function modPins(gr, keys, labels){
+  keys.forEach((k, i) => {
+    const [x, y] = MODPIN[k];
+    const p = el('rect', {x:x-4.5, y:y-6, width:9, height:12, rx:1.5, fill:'#d4af37', class:'mpin', 'data-n':k, 'data-id':MOD_NAME(k) + ' 핀'}, gr);
+    holeEls.push(p);
+    el('text', {x, y:y+19, class:'pcbtxt', style:'font-size:6.5px'}, gr, labels[i]);
+  });
+}
+(() => { // OLED
+  const gr = g({'data-step':3}, L.mods);
+  el('rect', {x:96, y:770, width:110, height:90, rx:5, fill:'#1d4f8c', stroke:'#0f2f57'}, gr);
+  el('rect', {x:106, y:804, width:90, height:46, rx:2, fill:'#05080c'}, gr);
+  el('text', {x:151, y:831, class:'pcbtxt', style:'fill:#6fd3ff;font-size:9px'}, gr, '0.96" OLED');
+  modPins(gr, ['oled.GND','oled.VCC','oled.SCL','oled.SDA'], ['GND','VCC','SCL','SDA']);
+})();
+for (const [y, t] of [[812,'모듈은 보드 밖에 두고'],[826,'수–암(M–F) 선으로 연결'],[840,'(크기는 실제와 다름)']])
+  el('text', {x:230, y, class:'mini cap', style:'font-size:9.5px', 'data-step':3}, L.mods, t);
+
+/* 전선 그리기 */
+const wireEls = WIRES.map(w => {
+  const d = wirePath(w), col = C[w.c];
+  const gr = g({'data-step':w.s, class:'wire', 'data-a':nodeOf(w.a)}, L.wires);
+  el('title', {}, gr, `${w.name} (${C_KO[w.c]})`);
+  el('path', {d, class:'halo', fill:'none', stroke:col, 'stroke-width':13, 'stroke-linecap':'round', 'stroke-linejoin':'round'}, gr);
+  el('path', {d, class:'casing', fill:'none', 'stroke-width':6.6, 'stroke-linecap':'round', 'stroke-linejoin':'round'}, gr);
+  el('path', {d, fill:'none', stroke:col, 'stroke-width':4.2, 'stroke-linecap':'round', 'stroke-linejoin':'round'}, gr);
+  for (const s of [w.a, w.b]){
+    const [x, y] = pt(s);
+    el('rect', {x:x-3.5, y:y-3.5, width:7, height:7, rx:1.5, fill:'#2b2b2b', stroke:col, 'stroke-width':1.6}, gr);
+  }
+  return gr;
+});
+
+/* ---------- 연결 계산 ---------- */
+let parent = {};
+const find = x => { while (parent[x] && parent[x] !== x){ parent[x] = parent[parent[x]] || parent[x]; x = parent[x]; } return x; };
+const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[ra] = rb; };
+let cur = 0;
+function buildNets(){
+  parent = {};
+  WIRES.forEach(w => { if (w.s <= cur) union(nodeOf(w.a), nodeOf(w.b)); });
+  if (cur >= 1) union('A29ae', 'B29fj'); // ESP32 GND 두 핀은 보드 안에서 연결
+}
+function describe(root){
+  const members = new Set();
+  holeEls.forEach(h => { if (find(h.dataset.n) === root) members.add(h.dataset.n); });
+  const parts = [];
+  if (members.has('A+')) parts.push('<b>5V</b> (ESP32 VIN · USB 5V)');
+  if (members.has('A-') || members.has('B-')) parts.push('<b>GND</b>');
+  if (cur >= 1) members.forEach(n => {
+    const p = espPinOf(n); if (!p) return;
+    if (p === 'GND' || p === 'VIN') return;
+    parts.push(`ESP32 <b>${pinName(p)}</b>` + (PIN_ROLE[p] ? ` (${PIN_ROLE[p]})` : '') + (p === '3V3' ? ' — 3.3V' : ''));
+  });
+  members.forEach(n => { if (MODPIN[n]) parts.push(MOD_NAME(n)); });
+  LABELS.forEach(l => { if (l.s <= cur && members.has(l.n)) parts.push(l.t); });
+  if (!parts.length){
+    if (RAIL_NAME[root]) return '아직 아무것도 연결되지 않은 레일 (가로 25구멍이 모두 이어짐)';
+    return '아직 비어 있는 줄 (세로 5구멍이 한 줄로 이어짐)';
+  }
+  return parts.join(' · ');
+}
+const info = document.getElementById('info');
+const DEFAULT_INFO = '구멍·핀·전선에 마우스를 올리면 <b>전기적으로 이어진 곳</b>이 함께 표시된다.';
+function clearHl(){
+  holeEls.forEach(h => h.classList.remove('hl'));
+  wireEls.forEach(w => w.classList.remove('whl'));
+}
+function showNet(n, label){
+  clearHl();
+  const root = find(n);
+  let cnt = 0;
+  holeEls.forEach(h => {
+    if (find(h.dataset.n) !== root) return;
+    if (h.closest('.ghost') || h.closest('.future')) return;
+    h.classList.add('hl');
+    if (h.classList.contains('hole')) cnt++;
+  });
+  wireEls.forEach(w => { if (!w.classList.contains('future') && find(w.dataset.a) === root) w.classList.add('whl'); });
+  info.innerHTML = `<b>${label}</b> · 이어진 구멍 ${cnt}개 — ${describe(root)}`;
+}
+svg.addEventListener('pointerover', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.n){ showNet(t.dataset.n, t.dataset.id); return; }
+  const w = t.closest && t.closest('.wire');
+  if (w){ showNet(w.dataset.a, w.querySelector('title').textContent); return; }
+});
+svg.addEventListener('pointerleave', () => { clearHl(); info.innerHTML = DEFAULT_INFO; });
+
+/* ---------- 단계 ---------- */
+const STEPS = [
+  {short:'구조', title:'브레드보드 구조', html:`
+    <p>1-0이 첫 배선이라 <b>빈 보드에서 시작</b>한다. 400홀 브레드보드 한 장은 가운데 홈을 사이에 둔 <b>a–e</b>, <b>f–j</b> 두 덩어리와 위아래 전원 레일(+/−)로 되어 있다.</p>
+    <ul>
+      <li><b>세로 5구멍이 한 줄</b>: 같은 열 번호의 a–e는 안쪽 금속 클립 하나로 이어져 있다. f–j도 마찬가지다. 가운데 홈을 넘어서는 이어지지 않는다.</li>
+      <li><b>레일은 가로로 길게</b>: +줄끼리, −줄끼리 이어진다. 가운데에서 끊긴 보드도 있으니 처음에 테스터로 한 번 확인한다.</li>
+      <li>ESP32 DevKit은 폭이 넓다. 400홀 한 장에 꽂으면 한쪽 핀 옆에 남는 구멍이 없다. 그래서 <b>두 장을 붙여</b> 이음매에 걸쳐 꽂는다.</li>
+    </ul>
+    <p class="try">해보기: 구멍에 마우스를 올려 어떤 구멍끼리 이어져 있는지 확인해 보자.</p>
+    <p class="mini">그림 읽는 법: <code>A-e2</code> = 보드 A, e행, 2열. 열 번호는 보드에 인쇄된 숫자 그대로라 <b>왼쪽이 30, 오른쪽이 1</b>이다.</p>`},
+  {short:'ESP32', title:'보드 붙이고 ESP32 꽂기', html:`
+    <ol>
+      <li>보드 A의 아래쪽 레일과 보드 B의 위쪽 레일(안쪽 레일 2줄)을 떼어낸다. 그림에서는 흐리게 남겨 두었다.</li>
+      <li>두 보드 옆면의 요철을 맞물려 긴 변끼리 붙인다. A가 위, B가 아래이고, 둘 다 j행이 위쪽이다.</li>
+      <li>ESP32를 <b>USB가 왼쪽</b>으로 오게 이음매에 걸쳐 꽂는다. 위 핀줄은 A의 a행, 아래 핀줄은 B의 j행, <b>30~16열</b>이다. VIN과 3V3이 30열에 온다.</li>
+      <li>핀이 휘지 않게 양쪽을 번갈아 고르게 누른다. 뺄 때도 양쪽을 번갈아 조금씩 들어 올린다.</li>
+    </ol>
+    <div class="note">핀 간격(0.9인치) 때문에 실제로는 A의 b행이나 B의 i행에 맞을 수도 있다. 행 글자가 달라져도 괜찮다. 중요한 것은 <b>핀마다 같은 세로줄에 빈 구멍이 남는 것</b>이다.</div>
+    <div class="note">내 보드의 <b>실크스크린</b>(핀 옆 글자)이 그림과 같은지 먼저 확인한다. 클론마다 순서가 다를 수 있다. 다르면 핀 이름을 기준으로 따라간다.</div>
+    <p class="mini">앞서 그린 개념도와 A/B 역할이 반대다. DOIT 보드는 VIN이 위쪽(A), 3V3가 아래쪽(B)에 있다. 그래서 A는 출력(LED·부저)과 5V 레일, B는 센서(OLED·초음파)로 나눈다. 이번에는 B에 OLED만 붙인다.</p>`},
+  {short:'GND', title:'GND 레일', html:`
+    <ul>
+      <li><b>GND → A − 레일</b></li>
+      <li><b>A − 레일 ↔ B − 레일</b>: 긴 점퍼로 두 보드의 GND를 하나로 묶는다.</li>
+    </ul>
+    <div class="note">OLED 하나에 GND 선이 두 개나 필요한 건 아니다. <b>1-1 배치와 똑같이</b> 맞춰 두려는 것이다. 이렇게 하면 1-1에서는 VIN 선 하나만 더 꽂으면 된다.</div>
+    <div class="note">VIN → A + 레일(5V)은 <b>지금 꽂지 않는다.</b> 5V를 쓰는 부품이 없다. 쓰지 않는 전원선은 쇼트 위험만 늘린다.</div>`},
+  {short:'OLED', title:'OLED (I2C)', html:`
+    <ul>
+      <li>OLED 핀 순서는 제품마다 다르다. <b>모듈에 적힌 글자</b>를 보고 꽂는다.</li>
+      <li>모듈은 보드 밖에 두고 수–암(M–F) 듀폰선으로 연결한다.</li>
+      <li>VCC는 <b>3V3</b>(주황)에 연결한다. 3.3V는 레일로 빼지 않고 3V3 핀 줄에 직접 꽂는다.</li>
+      <li>SDA(파랑)는 GPIO21 줄, SCL(초록)은 GPIO22 줄이다. 둘이 바뀌면 스캔에서 아무것도 안 잡힌다.</li>
+      <li>열 번호로는 <b>3V3 = 30열, D21 = 20열, D22 = 17열</b>이다. 숫자보다 <b>ESP32 핀 옆 글자</b>를 먼저 보고, 그 핀과 같은 세로줄의 빈 구멍에 꽂는다.</li>
+    </ul>
+    <p class="mini">SDA는 데이터, SCL은 클럭이다. 장치 여러 개가 이 두 선을 같이 쓰고, 주소로 서로를 구분한다. 그래서 먼저 주소를 스캔한다.</p>`},
+  {short:'체크', title:'전원 넣기 전 체크리스트', full:true, html:`
+    <div class="check" id="checklist"></div>
+    <div class="note">첫 전원: USB를 꽂고 1~2초 동안 냄새와 열을 확인한다. 이상하면 바로 뽑는다. 보드의 전원 LED와 OLED 뒷면이 뜨거워지지 않는지 본다. OLED는 코드를 올리기 전까지 <b>까만 화면이 정상</b>이다.</div>`},
+  {short:'업로드', title:'코드 올리기 (처음 한 번 따라 하기)', full:true, html:`
+    <p>배선이 끝났으면 코드를 보드에 올린다. 순서는 매번 같다: <b>쓰기 → 빌드 → 업로드 → 모니터</b>. 명령은 모두 저장소 루트(<code>ble-radar/</code>)에서 친다.</p>
+    <ol>
+      <li><b>쓰기</b>: <code>firmware/src/main.cpp</code>를 연다. <code>setup()</code>은 전원이 켜지거나 리셋될 때 한 번, <code>loop()</code>는 그 뒤로 계속 반복된다. 코드는 직접 짠다.</li>
+      <li><b>빌드</b>: <code>pio run -d firmware</code>. 보드를 안 꽂아도 된다. 마지막 줄이 <code>[SUCCESS]</code>면 컴파일은 통과다. 에러가 여러 개면 <b>맨 위 첫 번째</b>부터 본다. 뒤의 에러는 첫 에러 때문에 생긴 경우가 많다.</li>
+      <li><b>USB 연결</b>: 데이터 선이어야 한다. 충전 전용 선이면 보드 LED는 켜져도 포트가 안 생긴다. <code>pio device list</code>에 <code>/dev/cu.usbserial-…</code>, <code>/dev/cu.SLAB_USBtoUART</code>, <code>/dev/cu.wchusbserial…</code> 같은 줄이 새로 보이면 된다.</li>
+      <li><b>업로드</b>: <code>pio run -d firmware -t upload</code>. 빌드도 같이 한다. 로그 위쪽에 칩 이름(<code>ESP32-D0WD…</code>)이 나온다. PLAN의 "보드 칩 확인"은 여기서 끝낼 수 있다.</li>
+      <li><b>모니터</b>: <code>pio device monitor -d firmware</code>. 속도는 <code>platformio.ini</code>의 <code>monitor_speed</code>(115200)를 쓴다. 끝낼 때는 <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li>
+    </ol>
+    <div class="note"><b>자주 막히는 곳</b>
+      <ul>
+        <li><code>Connecting....____</code>에서 멈춘다 → 보드의 <b>BOOT 버튼을 누른 채로</b> 다시 업로드하고, <code>Writing at …</code>가 보이면 뗀다.</li>
+        <li><code>could not open port</code> 또는 <code>Resource busy</code> → 모니터가 켜져 있다. 모니터를 끄고 업로드한다.</li>
+        <li>모니터에 아무것도 안 나온다 → <code>setup()</code>에서 찍은 건 이미 지나갔을 수 있다. 보드의 <b>EN 버튼</b>(리셋)을 누르면 처음부터 다시 나온다.</li>
+        <li>글자가 깨진다 → 코드에서 정한 시리얼 속도와 <code>monitor_speed</code>가 다르다.</li>
+      </ul>
+    </div>
+    <p class="mini">익숙해지면 업로드와 모니터를 한 번에: <code>pio run -d firmware -t upload -t monitor</code></p>`},
+  {short:'확인', title:'코드 올린 뒤 확인', full:true, html:`
+    <p>한 번에 OLED까지 가지 말고 세 번에 나눠 확인한다. 어디서 멈췄는지가 곧 문제의 위치다.</p>
+    <ol>
+      <li><b>시리얼</b>: <code>pio device monitor -d firmware</code>에 글자가 깨지지 않고 나온다. 깨지면 속도가 <code>monitor_speed</code>(115200)와 맞는지 본다.</li>
+      <li><b>I2C 스캔</b>: 시리얼에 장치가 <b>정확히 1개</b> 나온다. 보통 <code>0x3C</code>다. 여기서 주소가 보이면 <b>배선과 전원은 맞은 것</b>이다.</li>
+      <li><b>OLED</b>: 화면에 글자가 보인다. 스캔은 되는데 화면이 까맣다면, 배선이 아니라 코드 쪽을 본다.</li>
+    </ol>
+    <h3>직접 짤 때 키워드</h3>
+    <ul>
+      <li><code>Wire.begin()</code>: 인자 없이 부르면 기본 핀 21·22를 쓴다</li>
+      <li><code>Wire.beginTransmission(주소)</code> → <code>Wire.endTransmission()</code>: 반환값이 0이면 그 주소의 장치가 응답(ACK)한 것</li>
+      <li>주소는 1~126 범위, 출력은 16진수로: <code>Serial.print(값, HEX)</code></li>
+      <li>라이브러리: <b>Adafruit SSD1306</b> (+ GFX, <code>platformio.ini</code>에 고정해 둠). 헤더는 <code>Adafruit_SSD1306.h</code></li>
+      <li>객체를 만들 때 화면 크기(128×64)와 <code>&amp;Wire</code>를 넘긴다. 4핀 모듈은 리셋 핀이 없어서 그 자리에 <code>-1</code>. <code>begin(SSD1306_SWITCHCAPVCC, 주소)</code>에는 스캔에서 찾은 주소를 넣고, 반환값이 false면 초기화 실패다</li>
+      <li><b>버퍼 방식</b>이다. 그린 내용은 메모리에만 쌓이고 <code>display()</code>를 불러야 화면에 나온다. 글자 관련: <code>clearDisplay</code>, <code>setTextSize</code>, <code>setTextColor(SSD1306_WHITE)</code>, <code>setCursor</code>, <code>print</code></li>
+    </ul>
+    <div class="note">막히면 "TS 모드"라고 말한다. 답 대신 질문으로 같이 찾는다.</div>`},
+];
+const CHECKS = [
+  'USB를 뺀 상태에서 배선했다',
+  'OLED 핀이 4개(I2C형)다. 7핀이면 SPI형이라 이 가이드와 다르다',
+  'OLED 핀은 그림이 아니라 모듈에 적힌 글자(GND·VCC·SCL·SDA)를 보고 꽂았다',
+  'OLED VCC는 3V3 핀 줄(B 30열)에 연결했다. VIN이나 5V가 아니다',
+  'SDA는 D21 줄(B 20열), SCL은 D22 줄(B 17열)이다. 옆의 TX0·RX0·D23 줄이 아니다',
+  '3V3 줄 ↔ GND가 쇼트가 아니다 (테스터 저항 모드로 B 30열 ↔ B − 레일, 0Ω 근처면 쇼트)',
+  'A − 레일 ↔ B − 레일이 이어져 있다 (≈0Ω)',
+  '핀이 휘거나 옆 구멍에 잘못 꽂힌 곳이 없다 (열 번호를 다시 센다)',
+  '실제로 꽂은 핀 번호를 docs/wiring.md 표에 직접 적었다',
+];
+
+const stepper = document.getElementById('stepper');
+const stepBtns = STEPS.map((s, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = `${i} ${s.short}`;
+  b.addEventListener('click', () => go(i));
+  stepper.appendChild(b); return b;
+});
+const legend = document.getElementById('legend');
+[['orange','3.3V (3V3 핀)'],['black','GND (− 레일)'],['blue','OLED SDA → GPIO21'],['green','OLED SCL → GPIO22']]
+ .forEach(([c, t]) => { const s = document.createElement('span'); s.innerHTML = `<i class="sw" style="background:${C[c]};margin-top:0"></i>${t}`; legend.appendChild(s); });
+
+const card = document.getElementById('stepCard');
+const LAST = STEPS.length - 1;
+function render(){
+  buildNets();
+  document.querySelectorAll('[data-step]').forEach(e => {
+    const s = +e.dataset.step;
+    e.classList.toggle('future', s > cur);
+    e.classList.toggle('past', !STEPS[cur].full && s < cur && !e.hasAttribute('data-keep'));
+    e.classList.toggle('now', s === cur);
+  });
+  L.inner.classList.toggle('ghost', cur >= 1);
+  ghostNote.classList.toggle('on', cur >= 1);
+  for (const k in pinLbl){ pinLbl[k].classList.remove('used'); pinLbl[k].style.fill = ''; }
+  WIRES.forEach(w => { if (w.pin && w.s <= cur){ const t = pinLbl[w.pin]; t.classList.add('used'); t.style.fill = w.s === cur || STEPS[cur].full ? C[w.c] === C.black ? '#fff' : C[w.c] : ''; } });
+
+  stepBtns.forEach((b, i) => { b.toggleAttribute('aria-current', false); b.classList.toggle('done', i < cur); if (i === cur) b.setAttribute('aria-current', 'step'); });
+  const s = STEPS[cur];
+  const now = WIRES.filter(w => w.s === cur);
+  let conns = '';
+  if (now.length){
+    conns = '<h3>이 단계 전선</h3><ul class="conns">' + now.map(w =>
+      `<li><i class="sw" style="background:${C[w.c]}"></i><span><b>${w.name}</b><br><span class="mini">${where(w.a)} → ${where(w.b)} · ${C_KO[w.c]}</span></span></li>`).join('') + '</ul>';
+  }
+  card.innerHTML = `<div class="kicker">STEP ${cur} / ${LAST}</div><h2>${s.title}</h2>${s.html}${conns}
+    <div class="nav"><button class="btn" id="prev" type="button">← 이전</button><button class="btn primary" id="next" type="button">다음 →</button></div>`;
+  const prev = document.getElementById('prev'), next = document.getElementById('next');
+  prev.disabled = cur === 0; next.disabled = cur === LAST;
+  prev.addEventListener('click', () => go(cur - 1));
+  next.addEventListener('click', () => go(cur + 1));
+  const box = document.getElementById('checklist');
+  if (box){
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem('p10-check') || '[]'); } catch (e) {}
+    CHECKS.forEach((t, i) => {
+      const lab = document.createElement('label');
+      lab.innerHTML = `<input type="checkbox" ${saved[i] ? 'checked' : ''}><span>${t}</span>`;
+      lab.querySelector('input').addEventListener('change', () => {
+        const st = [...box.querySelectorAll('input')].map(x => x.checked);
+        try { localStorage.setItem('p10-check', JSON.stringify(st)); } catch (e) {}
+      });
+      box.appendChild(lab);
+    });
+  }
+  clearHl(); info.innerHTML = DEFAULT_INFO;
+}
+function go(i){
+  cur = Math.max(0, Math.min(LAST, i));
+  history.replaceState(null, '', '#step=' + cur);
+  render();
+}
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea')) return;
+  if (e.key === 'ArrowRight') go(cur + 1);
+  if (e.key === 'ArrowLeft') go(cur - 1);
+});
+
+/* 테마 */
+const themeBtn = document.getElementById('themeBtn');
+const THEMES = [['auto','자동'],['light','라이트'],['dark','다크']];
+let ti = 0;
+try { const t = localStorage.getItem('guide-theme'); ti = Math.max(0, THEMES.findIndex(x => x[0] === t)); } catch (e) {}
+function applyTheme(){
+  const [k, name] = THEMES[ti];
+  if (k === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', k);
+  themeBtn.textContent = '테마: ' + name;
+  try { localStorage.setItem('guide-theme', k); } catch (e) {}
+}
+themeBtn.addEventListener('click', () => { ti = (ti + 1) % THEMES.length; applyTheme(); });
+applyTheme();
+
+const m = /step=(\d)/.exec(location.hash);
+go(m ? +m[1] : 0);
+})();
+</script>
+</body>
+</html>

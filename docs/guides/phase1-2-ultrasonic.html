@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phase 1-2 초음파 거리 — 브레드보드 배치 가이드</title>
+<style>
+:root{
+  --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1f23; --muted:#5f6670; --line:#dcd8cf;
+  --accent:#c2410c; --board:#efebe2; --board-edge:#cfc8ba; --hole:#4a4741; --groove:#ddd6c8;
+  --num:#8a8378; --pcb:#1f2630; --pcb-ink:#e9edf2; --hl:#ff6a00; --casing:rgba(0,0,0,.30);
+  --warn-bg:#fff4e5; --warn-line:#e8962e; --note-bg:#f1f4f8; --note-line:#b8c4d4; --chip:#f1eee7; --cm:#3f7d4e; --st:#a0522d;
+}
+:root[data-theme="dark"]{
+  --bg:#15171a; --panel:#1d2025; --ink:#e8e6e1; --muted:#9aa1ab; --line:#30343b;
+  --accent:#ff8a4c; --board:#3b3f47; --board-edge:#555a64; --hole:#0c0d0f; --groove:#2e3238;
+  --num:#7d848e; --pcb:#0d1116; --pcb-ink:#d7dde4; --hl:#ffb000; --casing:rgba(255,255,255,.5);
+  --warn-bg:#2a2116; --warn-line:#a8641c; --note-bg:#1f252d; --note-line:#3c4a5c; --chip:#262a30; --cm:#86c79a; --st:#e0a27a;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171a; --panel:#1d2025; --ink:#e8e6e1; --muted:#9aa1ab; --line:#30343b;
+    --accent:#ff8a4c; --board:#3b3f47; --board-edge:#555a64; --hole:#0c0d0f; --groove:#2e3238;
+    --num:#7d848e; --pcb:#0d1116; --pcb-ink:#d7dde4; --hl:#ffb000; --casing:rgba(255,255,255,.5);
+    --warn-bg:#2a2116; --warn-line:#a8641c; --note-bg:#1f252d; --note-line:#3c4a5c; --chip:#262a30; --cm:#86c79a; --st:#e0a27a;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif}
+header{max-width:1280px;margin:0 auto;padding:22px 20px 10px;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:21px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px}
+.btn{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1280px;margin:0 auto;padding:0 20px 48px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:20px;align-items:start}
+@media (max-width:1000px){main{grid-template-columns:1fr}.stage{position:static!important}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;position:sticky;top:12px}
+.stepper{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.stepper button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:4px 11px;cursor:pointer}
+.stepper button[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.stepper button.done{border-color:var(--accent)}
+svg#bb{width:100%;height:auto;max-height:calc(100vh - 150px);display:block;user-select:none}
+@media (max-width:1000px){svg#bb{max-height:none}}
+.info{min-height:46px;margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--chip);font-size:13px;color:var(--muted)}
+.info b{color:var(--ink)}
+.side>section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.side h2{font-size:17px;margin:0 0 8px}
+.side h3{font-size:14px;margin:14px 0 6px}
+.kicker{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.04em}
+.side ul,.side ol{padding-left:20px;margin:6px 0}
+.side li{margin:3px 0}
+.note{background:var(--note-bg);border-left:3px solid var(--note-line);padding:8px 10px;border-radius:6px;margin:10px 0;font-size:13.5px}
+.warn{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px}
+.warn h2{color:var(--accent)}
+.mini{font-size:12.5px;color:var(--muted)}
+.try{font-weight:600}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;background:var(--chip);padding:1px 5px;border-radius:4px}
+.conns{list-style:none;padding:0!important}
+.conns li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;padding:3px 0}
+.sw{flex:0 0 auto;width:22px;height:8px;border-radius:4px;margin-top:7px;box-shadow:0 0 0 1px var(--casing)}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px}
+.legend span{display:flex;gap:8px;align-items:center}
+.check label{display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer;font-size:14px}
+.check input{margin-top:5px;accent-color:var(--accent)}
+.check input:checked+span{color:var(--muted);text-decoration:line-through}
+.code{margin:10px 0;background:var(--chip);border-radius:8px;overflow:hidden}
+.code-cap{font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);padding:6px 10px 0}
+.code pre{margin:0;padding:6px 10px 8px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+.code .l{display:grid;grid-template-columns:2.6em 1fr}
+.code .ln{color:var(--muted);opacity:.6;text-align:right;padding-right:10px;user-select:none}
+.code .tx{white-space:pre-wrap;word-break:break-word}
+.code .gap{color:var(--muted);opacity:.6;padding-left:2.6em}
+.code .cm{color:var(--cm)}
+.code .st{color:var(--st)}
+.fullcode{max-width:1240px;margin:0 auto 48px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.fullcode h2{font-size:17px;margin:0}
+.fullcode-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 6px}
+.fullcode .code pre{max-height:none}
+.fullcode .tx{white-space:pre}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--chip);border-radius:8px;padding:8px 10px;white-space:pre;overflow-x:auto;line-height:1.5}
+
+/* 작동 예시 (시뮬레이션) */
+.sim{max-width:1240px;margin:0 auto 20px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.sim h2{font-size:17px;margin:0 0 6px}
+.sim-grid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start;margin-top:10px}
+@media (max-width:1000px){.sim-grid{grid-template-columns:1fr}}
+#simDev{width:100%;height:auto;display:block}
+#simDev .dt{fill:var(--ink);font:600 11px -apple-system,"Apple SD Gothic Neo",sans-serif;text-anchor:middle}
+#simDev .dh{fill:var(--muted);font:500 10px -apple-system,"Apple SD Gothic Neo",sans-serif;text-anchor:middle}
+#simDev .press{cursor:pointer}
+.sim-ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:13px}
+.sim-ctl select{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 6px}
+.sim-ctl label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.sim-ctl input{accent-color:var(--accent)}
+.sim-ctl input[type=range]{width:230px}
+.sim-ctl output{font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace;min-width:5.5em}
+.sim-serial{background:#0e1116;color:#d7dde4;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;border-radius:8px;padding:8px 10px;height:150px;overflow-y:auto;white-space:pre-wrap;word-break:break-all}
+.sim-serial .new{color:#ffd27a}
+.sim-say{background:var(--chip);border-radius:8px;padding:8px 10px;font-size:13.5px;min-height:58px}
+.sim-say div+div{color:var(--muted);font-size:12.5px;margin-top:2px}
+#simTl{width:100%;height:auto;display:block;margin-top:8px}
+#simTl .t{fill:var(--muted);font:600 10px ui-monospace,SFMono-Regular,Menlo,monospace}
+#simTl .tk{fill:var(--ink);font:700 11px ui-monospace,SFMono-Regular,Menlo,monospace}
+#simTl .tm{fill:var(--ink);font:600 9.5px -apple-system,"Apple SD Gothic Neo",sans-serif;text-anchor:middle}
+.sim-vars{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:3px 12px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--chip);border-radius:8px;padding:8px 10px;margin-top:8px}
+.sim-vars span{transition:color .3s}
+.sim-vars b{font-weight:700}
+.sim-vars .chg b{color:var(--accent)}
+.code .l{transition:background .15s}
+.code .l.wait{background:color-mix(in srgb,var(--hl) 12%,transparent)}
+.code .l.on{background:color-mix(in srgb,var(--hl) 32%,transparent)}
+
+/* SVG */
+.board{fill:var(--board);stroke:var(--board-edge);stroke-width:1.5}
+.groove{fill:var(--groove)}
+.hole{fill:var(--hole);transition:fill .12s}
+.hole.hl,.pin.hl,.mpin.hl{fill:var(--hl)!important;stroke:var(--hl);stroke-width:2.5}
+.lbl{fill:var(--num);font:600 8px ui-monospace,Menlo,monospace;text-anchor:middle}
+.cap{fill:var(--muted);font:600 11px -apple-system,"Apple SD Gothic Neo",sans-serif}
+.inner.ghost{opacity:.16;pointer-events:none}
+.ghostnote{fill:var(--muted);font:600 10px -apple-system,"Apple SD Gothic Neo",sans-serif;display:none}
+.ghostnote.on{display:block}
+.pcbtxt{fill:var(--pcb-ink);font:600 7px ui-monospace,Menlo,monospace;text-anchor:middle}
+.pcbtxt.used{font-weight:800;font-size:8px}
+.future{display:none}
+.past{opacity:.28}
+.wire .halo{opacity:0}
+.wire.now .halo{opacity:.28}
+.wire.whl .halo{opacity:.55}
+.wire .casing{stroke:var(--casing)}
+.wire{cursor:pointer}
+.comp{pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Phase 1-2 초음파 거리 (HC-SR04) — 브레드보드 배치 가이드</h1>
+    <div class="sub">400홀 브레드보드 2장 · DOIT ESP32 DevKit V1 30핀 기준 · 핀 번호는 모두 <b>후보</b></div>
+  </div>
+  <button class="btn" id="themeBtn" type="button">테마: 자동</button>
+</header>
+
+<main>
+  <div class="stage">
+    <nav class="stepper" id="stepper" aria-label="단계"></nav>
+    <svg id="bb" viewBox="0 0 680 870" role="img" aria-label="브레드보드 위에서 본 배치도"></svg>
+    <div class="info" id="info"></div>
+  </div>
+
+  <div class="side">
+    <section id="stepCard" aria-live="polite"></section>
+
+    <section class="warn">
+      <h2>⚠ 주의</h2>
+      <ul>
+        <li><b>HC-SR04는 5V 부품이고, Echo 핀도 5V를 낸다.</b> ESP32 GPIO는 3.3V까지다 (절대 최대 약 3.6V). 그래서 Echo는 GPIO19에 바로 꽂지 않고 <b>저항 2개(분배기)</b>를 거쳐 약 3.3V로 낮춘다.</li>
+        <li>키트 공식 사진에는 Echo를 ESP32에 바로 꽂은 것도 있다. 그렇게 해도 당장 타지 않는 경우가 많지만, 칩 한계를 넘는 전압을 계속 넣는 것이라 이 가이드는 분배기를 넣는다.</li>
+        <li><b>분배기 방향</b>: <b>2kΩ이 GND 쪽</b>, 1kΩ이 Echo 쪽이다. 바꿔 꽂으면 GPIO19에 1.67V만 와서 HIGH로 못 읽는다. 칩은 안전하지만 거리가 항상 <code>---</code>로 나온다.</li>
+        <li><b>Trig는 그대로</b> GPIO18에 꽂는다. 방향이 ESP32 → 센서라 3.3V가 센서로 가는 것뿐이고, HC-SR04는 3.3V 펄스도 "쏴" 신호로 알아듣는다.</li>
+        <li>센서 VCC는 <b>VIN</b>(USB 5V)에 꽂는다. 3V3에 꽂으면 센서가 제대로 쏘지 못한다. 1-4에서 서보를 붙이면 VIN 전원을 다시 본다.</li>
+        <li><b>빨간 VIN 선이 GND에 닿지 않게</b> 한다. 이번에 처음으로 5V를 보드에 끌어온다. 5V와 GND가 붙으면 USB 전원이 끊기거나 ESP32가 계속 리셋된다.</li>
+        <li>피할 핀: <b>0, 2, 5, 12, 15</b>(strapping), <b>6~11</b>(내부 플래시), <b>1, 3</b>(USB 시리얼). 25(1-3 부저), 27(1-4 서보)은 예약해 두었다.</li>
+        <li>배선은 <b>USB를 뺀 상태</b>에서만 바꾼다.</li>
+        <li>핀은 모두 후보다. 내 보드의 실크스크린을 보고 확정한 뒤, 실제로 꽂은 핀은 <code>docs/wiring.md</code> 표에 <b>직접</b> 적는다.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>후보 핀</h2>
+      <table>
+        <thead><tr><th>용도</th><th>GPIO</th><th>그림 위치</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td><b>초음파 Trig</b></td><td><b>18</b></td><td>B-j10</td><td>새로 꽂음. 3.3V 출력 그대로</td></tr>
+          <tr><td><b>초음파 Echo</b></td><td><b>19</b></td><td>B-j11</td><td>새로 꽂음. 분배기 가운데(29열)에서 받는다</td></tr>
+          <tr><td>센서 VCC</td><td>VIN</td><td>A-a2</td><td>USB 5V. 3V3 아님</td></tr>
+          <tr><td>센서 GND</td><td>GND</td><td>B-j3</td><td>ESP32 아래쪽 GND 핀</td></tr>
+          <tr><td>OLED SDA / SCL</td><td>21 / 22</td><td>B-j12 / B-j15</td><td>1-0에서 꽂음</td></tr>
+          <tr><td>LED</td><td>26</td><td>A-a8</td><td>1-1에서 꽂음</td></tr>
+          <tr><td>버튼</td><td>13</td><td>A-a4</td><td>1-1에서 꽂음</td></tr>
+          <tr><td>1-3 예약</td><td>25</td><td>A-a9</td><td>부저</td></tr>
+          <tr><td>1-4 예약</td><td>27</td><td>A-a7</td><td>서보</td></tr>
+        </tbody>
+      </table>
+      <p class="mini">18과 19는 둘 다 평범한 GPIO라 Trig와 Echo를 바꿔도 된다. 바꾸면 코드의 <code>TRIG_PIN</code>, <code>ECHO_PIN</code>도 같이 바꾼다. 위치는 ESP32 핀이 꽂힌 구멍이고, 전선은 같은 세로줄의 빈 구멍에 꽂는다.</p>
+    </section>
+
+    <section>
+      <h2>저항 고르기</h2>
+      <p class="mini">적어 준 색띠는 오차 띠(갈색, 1%) 쪽부터 읽은 것이라, 아래는 <b>뒤집어서</b> 읽은 값이다. 5띠 저항은 앞의 세 띠가 숫자, 넷째가 곱하는 수, 다섯째(간격이 조금 넓음)가 오차다.</p>
+      <table>
+        <thead><tr><th>번호</th><th>바른 방향</th><th>값</th></tr></thead>
+        <tbody>
+          <tr><td><b>1</b></td><td>빨 검 검 갈 | 갈</td><td><b>2kΩ</b> → R2 (GND 쪽)</td></tr>
+          <tr><td><b>4, 10</b></td><td>갈 검 검 갈 | 갈</td><td><b>1kΩ</b> → R1 (Echo 쪽)</td></tr>
+          <tr><td>8</td><td>빨 빨 검 검 | 갈</td><td>220Ω (1-1 LED에 씀)</td></tr>
+          <tr><td>5</td><td>초 갈 검 갈 | 갈</td><td>5.1kΩ</td></tr>
+          <tr><td>7 / 6 / 3</td><td></td><td>330Ω / 100Ω / 10Ω</td></tr>
+          <tr><td>2 / 9</td><td></td><td>100kΩ / 1MΩ(추정)</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><b>4번과 10번 중 하나는 10kΩ일 가능성이 크다.</b> 키트에 보통 10kΩ이 들어 있기 때문이다. 바른 방향으로 놓고 <b>넷째 띠</b>만 보면 된다: 갈색이면 1kΩ, <b>빨강</b>이면 10kΩ(갈 검 검 빨 갈). 두 개를 나란히 놓으면 차이가 보인다. 멀티미터가 있으면 재 보는 게 가장 확실하다.</div>
+      <p class="mini">1kΩ 자리에 10kΩ을 꽂으면 GPIO19에 0.83V만 와서 거리가 안 잡힌다. 칩은 안전하다. 1kΩ이 정말 없으면 5.1kΩ(R1) + 10kΩ(R2)로도 된다 (5V × 10/15.1 ≈ 3.3V).</p>
+    </section>
+
+    <section>
+      <h2>전선 색</h2>
+      <div class="legend" id="legend"></div>
+      <p class="mini">빨강 5V, 주황 3.3V, 검정 GND. 나머지 색은 신호선이다. 실제 전선 색이 달라도 이 규칙만 지키면 나중에 디버깅이 쉽다.</p>
+    </section>
+  </div>
+</main>
+
+<section class="sim" id="sim">
+  <h2>작동 예시 — 거리를 바꾸면 Echo 펄스와 멈추는 시간이 어떻게 바뀌나 (시뮬레이션)</h2>
+  <p class="mini">슬라이더로 물체까지 거리를 바꾸면 <code>measureDistance()</code> 한 번 동안 세 핀의 전압과 <code>pulseIn()</code>이 기다리는 시간을 그린다. 계산은 main.cpp와 같다 (<code>echoUs / 58</code>, 타임아웃 30000µs, 2~400cm만 인정). 실제 센서의 오차, 잡음, 비스듬한 면에서 소리가 빗나가는 일은 넣지 않았다. <b>측정 켜기</b>를 누르면 실물처럼 0.2초마다 한 번 재고 시리얼에 한 줄씩 찍는다. 끄면 멈추고, 그래도 슬라이더를 움직이면 타임라인은 바로 바뀐다.</p>
+  <div class="sim-grid">
+    <div>
+      <div class="sim-ctl">
+        <button class="btn" id="simRun" type="button" aria-pressed="false">▶ 측정 켜기</button>
+        <span class="mini" id="simRunV">멈춤</span>
+      </div>
+      <svg id="simDev" viewBox="0 0 360 146" role="img" aria-label="초음파 센서, 물체, OLED 시뮬레이션"></svg>
+      <div class="sim-ctl">
+        <label for="simDist">물체까지</label>
+        <input type="range" id="simDist" min="1" max="520" value="30" step="1">
+        <output id="simDistV" for="simDist">30 cm</output>
+      </div>
+      <div class="sim-ctl">
+        <label><input type="checkbox" id="simNone">앞에 아무것도 없음</label>
+        <label><input type="checkbox" id="simSwap">분배기 저항 바꿔 꽂기 (2kΩ이 Echo 쪽)</label>
+      </div>
+      <div class="sim-serial" id="simSerial" aria-label="시리얼 모니터"></div>
+    </div>
+    <div>
+      <div class="sim-say" id="simSay"><div id="sayEvent"></div><div id="sayWait"></div></div>
+      <svg id="simTl" viewBox="0 0 640 262" role="img" aria-label="Trig, Echo, GPIO19 전압 타임라인"></svg>
+      <div class="code"><div class="code-cap">main.cpp · measureDistance() · 밝은 줄이 loop()를 붙잡는 곳</div><pre id="simCode"></pre></div>
+    </div>
+  </div>
+</section>
+
+<section class="fullcode" id="fullcode">
+  <div class="fullcode-head">
+    <h2>전체 코드 — <code>test/ultrasonic/src/main.cpp</code></h2>
+    <button class="btn" id="copyAll" type="button">전체 복사</button>
+  </div>
+  <p class="mini">단계 카드에 나온 조각은 모두 이 파일에서 그대로 가져왔고, 왼쪽 숫자는 실제 줄 번호다. 이 페이지에 든 건 2026-11-29 사본이라 파일이 바뀌면 파일이 기준이다.</p>
+  <div id="fullcodeBody"></div>
+</section>
+
+<script>
+(() => {
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('bb');
+function el(tag, attrs, parent, text){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  (parent || svg).appendChild(e);
+  return e;
+}
+const g = (attrs, parent) => el('g', attrs || {}, parent);
+
+/* ---------- 좌표 ---------- */
+const P = 18, X = c => 70 + (c - 1) * P;
+const ROWS = 'abcdefghij';
+const ROWY = {A:{}, B:{}};
+[104,122,140,158,176,230,248,266,284,302].forEach((y,i)=>ROWY.A[ROWS[9-i]] = y);
+[430,448,466,484,502,556,574,592,610,628].forEach((y,i)=>ROWY.B[ROWS[9-i]] = y);
+const RAILY = {'A-':56,'A+':74,'A-i':330,'A+i':348,'B-i':382,'B+i':400,'B-':658,'B+':676};
+const RAIL_LINE = {'A-':47,'A+':83,'A-i':321,'A+i':357,'B-i':373,'B+i':409,'B-':649,'B+':685};
+const RAILCOLS = [];
+for (let k = 0; k < 5; k++) for (let j = 0; j < 5; j++) RAILCOLS.push(2 + k*6 + j);
+const RAIL_NAME = {'A+':'A 위쪽 + 레일','A-':'A 위쪽 − 레일','B-':'B 아래쪽 − 레일','B+':'B 아래쪽 + 레일',
+  'A-i':'A 안쪽 − 레일(떼어냄)','A+i':'A 안쪽 + 레일(떼어냄)','B+i':'B 안쪽 + 레일(떼어냄)','B-i':'B 안쪽 − 레일(떼어냄)'};
+
+const TOP = ['VIN','GND','13','12','14','27','26','25','33','32','35','34','VN','VP','EN'];   // A a행, 2~16열
+const BOT = ['3V3','GND','15','2','4','16','17','5','18','19','21','RX0','TX0','22','23'];    // B j행, 2~16열
+const PIN_ALIAS = {VN:'VN (GPIO39)', VP:'VP (GPIO36)', RX0:'RX0 (GPIO3)', TX0:'TX0 (GPIO1)', EN:'EN (리셋)'};
+const PIN_ROLE = {'21':'OLED SDA','22':'OLED SCL',
+  '26':'LED','13':'버튼 (내부 풀업)',
+  '18':'초음파 Trig 후보','19':'초음파 Echo 후보 (분배기 거쳐서)','25':'1-3 예약 (부저)','27':'1-4 예약 (서보)',
+  '0':'strapping — 피함','2':'strapping — 피함','5':'strapping — 피함','12':'strapping — 피함','15':'strapping — 피함',
+  '35':'입력 전용','34':'입력 전용','VN':'입력 전용','VP':'입력 전용'};
+const pinName = p => /^\d+$/.test(p) ? 'GPIO' + p : (PIN_ALIAS[p] || p);
+// 구멍 노드 이름 → ESP32 핀 이름. ESP32 위 핀줄은 보드 A의 a행(a–e 줄), 아래 핀줄은 보드 B의 j행(f–j 줄)이다
+function espPinOf(node){
+  let m = /^A(\d+)ae$/.exec(node); if (m && +m[1] >= 2 && +m[1] <= 16) return TOP[+m[1]-2];
+  m = /^B(\d+)fj$/.exec(node);     if (m && +m[1] >= 2 && +m[1] <= 16) return BOT[+m[1]-2];
+  return null;
+}
+
+const MODPIN = {
+  'oled.GND':[124,778],'oled.VCC':[142,778],'oled.SCL':[160,778],'oled.SDA':[178,778]
+};
+const MOD_NAME = m => m.replace('oled.','OLED ');
+
+const C = {red:'#d93025',orange:'#f08c00',black:'#222222',blue:'#1a73e8',green:'#188038',
+  purple:'#8e44ad',pink:'#e754a6',cyan:'#00a3bf',yellow:'#e0b400',brown:'#9c6b30'};
+const C_KO = {red:'빨강',orange:'주황',black:'검정',blue:'파랑',green:'초록',purple:'보라',pink:'분홍',cyan:'하늘',yellow:'노랑',brown:'갈색'};
+
+/* ---------- 전선 ---------- */
+const WIRES = [
+  // 0단계: 1-0, 1-1에서 이미 꽂은 것
+  {s:0,c:'black', a:{h:['A','e',3]}, b:{r:['A-',4]},  bow:0.22,  name:'GND → A − 레일 (1-0에서 꽂음)', pin:'A3'},
+  {s:0,c:'black', a:{r:['A-',30]},  b:{r:['B-',30]}, via:[[634,56],[634,658]], name:'A − 레일 ↔ B − 레일 (1-0에서 꽂음)'},
+  {s:0,c:'orange',a:{m:'oled.VCC'}, b:{h:['B','f',2]},  bow:0.08,  name:'OLED VCC ← 3V3 핀 줄 (1-0에서 꽂음)', pin:'B2'},
+  {s:0,c:'black', a:{m:'oled.GND'}, b:{r:['B-',3]},   bow:0.12,  name:'OLED GND → B − 레일 (1-0에서 꽂음)'},
+  {s:0,c:'green', a:{m:'oled.SCL'}, b:{h:['B','g',15]}, bow:0.06,  name:'OLED SCL → GPIO22 (1-0에서 꽂음)', pin:'B15'},
+  {s:0,c:'blue',  a:{m:'oled.SDA'}, b:{h:['B','f',12]}, bow:-0.06, name:'OLED SDA → GPIO21 (1-0에서 꽂음)', pin:'B12'},
+  {s:0,c:'yellow',a:{h:['A','d',8]},  b:{h:['A','h',19]}, bow:-0.15, name:'GPIO26 → 220Ω 저항 (1-1에서 꽂음)', pin:'A8'},
+  {s:0,c:'black', a:{h:['A','j',23]}, b:{r:['A-',23]},  bow:0.35,  name:'LED 짧은 다리(−) 줄 → A − 레일 (1-1에서 꽂음)'},
+  {s:0,c:'purple',a:{h:['A','c',4]},  b:{h:['A','c',25]}, bow:0.12, name:'GPIO13 → 버튼 다리 (1-1에서 꽂음)', pin:'A4'},
+  {s:0,c:'black', a:{h:['A','j',27]}, b:{r:['A-',27]},  bow:0.35, name:'버튼 대각선 다리 → A − 레일 (1-1에서 꽂음)'},
+
+  // 1단계: 센서 + 전원
+  {s:1,c:'red',   a:{h:['A','b',2]},  b:{h:['B','e',19]}, bow:-0.22, name:'VIN(5V) → 센서 VCC 줄 (19열)', pin:'A2'},
+  {s:1,c:'black', a:{h:['B','d',22]}, b:{h:['B','h',3]},  bow:0.3,  name:'센서 GND 줄 (22열) → ESP32 GND 핀 줄', pin:'B3'},
+
+  // 2단계: Trig
+  {s:2,c:'cyan',  a:{h:['B','h',10]}, b:{h:['B','e',20]}, bow:0.1, name:'GPIO18 (후보) → 센서 Trig 줄 (20열)', pin:'B10'},
+
+  // 3단계: Echo 분배기 → GPIO19
+  // R1(e행) 끝 21열을 가리지 않게, 가운데 홈(y 529)을 따라 오른쪽으로 갔다가 30열 옆에서 d29로 들어간다
+  {s:3,c:'pink',  a:{h:['B','g',11]}, b:{h:['B','d',29]}, via:[[250,529],[600,529],[600,574]], name:'GPIO19 (후보) ← 분배기 가운데 (29열)', pin:'B11'},
+];
+const LABELS = [
+  {s:0,n:'A19fj',t:'220Ω 저항 입력'},
+  {s:0,n:'A22fj',t:'저항 → LED 긴 다리(+)'},
+  {s:0,n:'A23fj',t:'LED 짧은 다리(−)'},
+  {s:0,n:'A25ae',t:'버튼 다리 (GPIO13 쪽)'},
+  {s:0,n:'A27fj',t:'버튼 대각선 다리 (GND 쪽)'},
+  {s:1,n:'B19ae',t:'HC-SR04 <b>VCC</b>'},
+  {s:1,n:'B20ae',t:'HC-SR04 <b>Trig</b>'},
+  {s:1,n:'B21ae',t:'HC-SR04 <b>Echo</b> — <b>5V</b> 펄스가 나오는 줄 (GPIO에 바로 닿으면 안 됨)'},
+  {s:1,n:'B22ae',t:'HC-SR04 <b>GND</b>'},
+  {s:3,n:'B21ae',t:'R1 1kΩ 한쪽 다리'},
+  {s:3,n:'B29ae',t:'<b>분배기 가운데</b> — R1 1kΩ과 R2 2kΩ 사이, 약 <b>3.3V</b>'},
+  {s:3,n:'B22ae',t:'R2 2kΩ 한쪽 다리 (GND 쪽)'},
+];
+
+function pt(s){
+  if (s.h) return [X(s.h[2]), ROWY[s.h[0]][s.h[1]]];
+  if (s.r) return [X(s.r[1]), RAILY[s.r[0]]];
+  return MODPIN[s.m];
+}
+function nodeOf(s){
+  if (s.h){ const [b,r,c] = s.h; return b + c + ('abcde'.includes(r) ? 'ae' : 'fj'); }
+  if (s.r) return s.r[0];
+  return s.m;
+}
+function where(s){
+  if (s.h) return `${s.h[0]}-${s.h[1]}${s.h[2]}`;
+  if (s.r) return `${RAIL_NAME[s.r[0]]} ${s.r[1]}열`;
+  return MOD_NAME(s.m) + ' 핀';
+}
+function roundedPoly(pts, r){
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length - 1; i++){
+    const [px,py] = pts[i-1], [cx,cy] = pts[i], [nx,ny] = pts[i+1];
+    const l1 = Math.hypot(cx-px, cy-py), l2 = Math.hypot(nx-cx, ny-cy);
+    const r1 = Math.min(r, l1/2), r2 = Math.min(r, l2/2);
+    const ax = cx + (px-cx)*r1/l1, ay = cy + (py-cy)*r1/l1;
+    const bx = cx + (nx-cx)*r2/l2, by = cy + (ny-cy)*r2/l2;
+    d += ` L${ax},${ay} Q${cx},${cy} ${bx},${by}`;
+  }
+  const l = pts[pts.length-1];
+  return d + ` L${l[0]},${l[1]}`;
+}
+function wirePath(w){
+  const a = pt(w.a), b = pt(w.b);
+  if (w.via) return roundedPoly([a, ...w.via, b], 12);
+  const dx = b[0]-a[0], dy = b[1]-a[1], L = Math.hypot(dx, dy);
+  const k = (w.bow || 0) * L, mx = (a[0]+b[0])/2 - dy/L*k, my = (a[1]+b[1])/2 + dx/L*k;
+  return `M${a[0]},${a[1]} Q${mx},${my} ${b[0]},${b[1]}`;
+}
+
+/* ---------- 레이어 ---------- */
+const L = {
+  board: g({id:'lBoard'}), holes: g({id:'lHoles'}), inner: g({id:'lInner', class:'inner'}),
+  esp: g({id:'lEsp'}), comp: g({id:'lComp'}), mods: g({id:'lMods'}), wires: g({id:'lWires'})
+};
+// 안쪽 레일은 holes 레이어보다 위, ESP32보다 아래
+svg.insertBefore(L.inner, L.esp);
+
+/* 보드 */
+function drawBoard(name, y0, y1, grooveY){
+  el('rect', {x:40, y:y0, width:582, height:y1-y0, rx:6, class:'board'}, L.board);
+  el('rect', {x:46, y:grooveY-10, width:570, height:20, rx:3, class:'groove'}, L.board);
+  for (let c = 1; c <= 30; c++) el('text', {x:X(c), y:grooveY+3, class:'lbl'}, L.board, c);
+  for (const r of ROWS){
+    const y = ROWY[name][r] + 3;
+    el('text', {x:54, y, class:'lbl'}, L.board, r);
+    el('text', {x:609, y, class:'lbl'}, L.board, r);
+  }
+}
+drawBoard('A', 40, 364, 203);
+drawBoard('B', 366, 692, 529);
+el('text', {x:40, y:30, class:'cap'}, L.board, '보드 A — 출력(LED) · 입력(버튼)');
+el('text', {x:626, y:750, class:'cap', 'text-anchor':'end'}, L.board, '보드 B — 센서 · GND 레일');
+
+const holeEls = [];
+function hole(x, y, n, id, parent){
+  const h = el('rect', {x:x-4, y:y-4, width:8, height:8, rx:1.6, class:'hole', 'data-n':n, 'data-id':id}, parent);
+  holeEls.push(h); return h;
+}
+for (const b of ['A','B']) for (const r of ROWS) for (let c = 1; c <= 30; c++)
+  hole(X(c), ROWY[b][r], b + c + ('abcde'.includes(r) ? 'ae' : 'fj'), `${b}-${r}${c}`, L.holes);
+
+for (const key in RAILY){
+  const parent = key.endsWith('i') ? L.inner : L.holes;
+  const isPlus = key.includes('+');
+  el('line', {x1:62, x2:600, y1:RAIL_LINE[key], y2:RAIL_LINE[key], stroke:isPlus ? '#d93025' : '#1a73e8', 'stroke-width':1.6}, parent);
+  el('text', {x:52, y:RAILY[key]+3, class:'lbl', fill:isPlus ? '#d93025' : '#1a73e8', style:'fill:'+(isPlus ? '#d93025' : '#1a73e8')}, parent, isPlus ? '+' : '−');
+  el('text', {x:611, y:RAILY[key]+3, class:'lbl', style:'fill:'+(isPlus ? '#d93025' : '#1a73e8')}, parent, isPlus ? '+' : '−');
+  for (const c of RAILCOLS) hole(X(c), RAILY[key], key, RAIL_NAME[key], parent);
+}
+const ghostNote = el('text', {x:378, y:358, class:'ghostnote'}, svg, '안쪽 레일 2줄은 떼어냄 (흐리게 표시)');
+
+/* ESP32 */
+const esp = g({'data-step':0, 'data-keep':'1'}, L.esp);
+el('rect', {x:36, y:344, width:30, height:44, rx:3, fill:'#b9bfc7', stroke:'#7d848c'}, esp);
+el('text', {x:51, y:369, class:'pcbtxt', style:'fill:#3b4047', transform:'rotate(-90 51 366)'}, esp, 'USB');
+el('rect', {x:62, y:293, width:290, height:146, rx:6, fill:'var(--pcb)', stroke:'#000', 'stroke-opacity':.4}, esp);
+el('rect', {x:160, y:332, width:150, height:70, rx:3, fill:'#c7cbd1', stroke:'#8d939b'}, esp);
+el('text', {x:235, y:364, class:'pcbtxt', style:'fill:#3b4047;font-size:9px'}, esp, 'ESP32-WROOM-32');
+el('text', {x:235, y:377, class:'pcbtxt', style:'fill:#5b6067'}, esp, 'DOIT DevKit V1 · 30핀');
+el('rect', {x:310, y:332, width:38, height:70, rx:2, fill:'#13181e'}, esp);
+el('path', {d:'M316 340 h26 v10 h-20 v10 h20 v10 h-20 v10 h20 v10 h-26', fill:'none', stroke:'#c9a227', 'stroke-width':1.6}, esp);
+el('rect', {x:76, y:338, width:16, height:12, rx:2, fill:'#d7dbe0'}, esp);
+el('rect', {x:76, y:382, width:16, height:12, rx:2, fill:'#d7dbe0'}, esp);
+el('text', {x:84, y:362, class:'pcbtxt'}, esp, 'EN');
+el('text', {x:84, y:378, class:'pcbtxt'}, esp, 'BOOT');
+el('text', {x:130, y:369, class:'pcbtxt', style:'font-size:8px'}, esp, '← USB');
+const pinLbl = {};
+function espRow(names, board, row, labelY){
+  names.forEach((nm, i) => {
+    const c = i + 2, x = X(c), y = ROWY[board][row];
+    const n = board === 'A' ? `A${c}ae` : `B${c}fj`;  // A의 a행은 a–e 줄, B의 j행은 f–j 줄
+    holeEls.push(el('rect', {x:x-4.5, y:y-4.5, width:9, height:9, rx:1.5, fill:'#d4af37', class:'pin', 'data-n':n, 'data-id':`ESP32 ${pinName(nm)} 핀 (${board}-${row}${c})`}, esp));
+    pinLbl[board + c] = el('text', {x, y:labelY, class:'pcbtxt'}, esp, nm);
+  });
+}
+espRow(TOP, 'A', 'a', 320);
+espRow(BOT, 'B', 'j', 418);
+
+/* 부품 */
+// 키트 저항은 5띠(숫자 3 + 곱하는 수 1 + 오차 1)다. 마지막 오차 띠는 간격을 조금 띄워 그린다
+const BR = '#7b4a1e', BK = '#111', RD = '#d33';
+const BAND = {'220':[RD,RD,BK,BK,BR], '1k':[BR,BK,BK,BR,BR], '2k':[RD,BK,BK,BR,BR]};
+function resistor(step, b, row, c1, c2, val, label){
+  const gr = g({'data-step':step, class:'comp'}, L.comp);
+  const x1 = X(c1), x2 = X(c2), y = ROWY[b][row], cx = (x1+x2)/2;
+  el('line', {x1, x2, y1:y, y2:y, stroke:'#9aa0a6', 'stroke-width':2.2}, gr);
+  el('circle', {cx:x1, cy:y, r:2.8, fill:'#9aa0a6'}, gr);
+  el('circle', {cx:x2, cy:y, r:2.8, fill:'#9aa0a6'}, gr);
+  el('rect', {x:cx-16, y:y-5.5, width:32, height:11, rx:5, fill:'#e3c89a', stroke:'#a88b5c'}, gr);
+  BAND[val].forEach((col, i) => el('rect', {x:cx-11 + i*4.4 + (i === 4 ? 3 : 0), y:y-5.5, width:2.4, height:11, fill:col}, gr));
+  el('text', {x:cx, y:y-8, class:'lbl', style:'fill:var(--ink);font-size:7.5px'}, gr, label);
+}
+resistor(0, 'A', 'g', 19, 22, '220', '220Ω');
+// 분배기: Echo(21열) ─ R1 1kΩ ─ 가운데(29열) ─ R2 2kΩ ─ GND(22열)
+resistor(3, 'B', 'e', 21, 29, '1k', 'R1 1kΩ');
+resistor(3, 'B', 'c', 22, 29, '2k', 'R2 2kΩ');
+
+(() => { // LED
+  const gr = g({'data-step':0, class:'comp'}, L.comp);
+  const y = ROWY.A.i, xa = X(22), xk = X(23), cx = (xa+xk)/2;
+  el('circle', {cx:xa, cy:y, r:2.8, fill:'#9aa0a6'}, gr);
+  el('circle', {cx:xk, cy:y, r:2.8, fill:'#9aa0a6'}, gr);
+  el('circle', {cx, cy:y, r:11, fill:'rgba(229,45,45,.85)', stroke:'#8b1a1a'}, gr);
+  el('line', {x1:cx+8, x2:cx+8, y1:y-7.5, y2:y+7.5, stroke:'#8b1a1a', 'stroke-width':1.6}, gr); // 평평한 쪽 = −
+  el('circle', {cx:cx-3, cy:y-3, r:3, fill:'#fff', opacity:.55}, gr);
+  const legTag = (x, anchor, color, txt) => {
+    const t = el('text', {x, y:y+3, class:'lbl', style:`fill:${color};font-size:8px;text-anchor:${anchor}`}, gr, txt);
+    const bb = t.getBBox();
+    gr.insertBefore(el('rect', {x:bb.x-3, y:bb.y-1.5, width:bb.width+6, height:bb.height+3, rx:4,
+      fill:'var(--panel)', stroke:color, 'stroke-width':0.8}), t);
+  };
+  legTag(xa-9, 'end', '#d93025', '긴 다리 (+)');
+  legTag(xk+9, 'start', 'var(--ink)', '짧은 다리 (−)');
+  el('text', {x:cx, y:y+21, class:'lbl', style:'fill:var(--ink);font-size:7.5px'}, gr, 'LED');
+})();
+(() => { // 택트 스위치 12mm: 가운데 홈에 걸쳐 h25, h27, e25, e27
+  // 키트 버튼은 12×12mm 큰 버튼이다. 다리 간격이 약 12.5mm × 5mm라서
+  // 홈을 넘는 쪽은 h ↔ e (0.5인치 = 12.7mm), 같은 쪽은 2열 간격(25, 27)에 맞는다.
+  const gr = g({'data-step':0, class:'comp'}, L.comp);
+  const x1 = X(25), x2 = X(27), y1 = ROWY.A.h, y2 = ROWY.A.e;
+  const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+  const half = 12 / 2.54 * P / 2;  // 몸통 12mm를 구멍 간격(2.54mm) 기준 픽셀로
+  el('rect', {x:cx-half, y:cy-half, width:half*2, height:half*2, rx:4, fill:'#2b2f36', stroke:'#111', 'stroke-width':1.2}, gr);
+  el('circle', {cx, cy, r:P*1.3, fill:'#5a6270', stroke:'#1b1e23', 'stroke-width':1.2}, gr);
+  for (const [x, y] of [[x1,y1],[x2,y1],[x1,y2],[x2,y2]]) el('circle', {cx:x, cy:y, r:3.2, fill:'#9aa0a6'}, gr);
+  // 대각선 표시: 선을 연결할 두 다리
+  el('line', {x1:x1, y1:y2, x2:x2, y2:y1, stroke:'#ffb000', 'stroke-width':1.4, 'stroke-dasharray':'3 3'}, gr);
+  el('text', {x:cx, y:cy+half-5, class:'lbl', style:'fill:#e8eaed;font-size:7px'}, gr, '버튼 12mm');
+})();
+
+(() => { // HC-SR04: 보드 B의 a19~a22에 바로 꽂고, 원통이 보드 바깥(그림 아래)을 보게 세운다
+  // 실물 크기: 기판 45×20mm, 원통 지름 16mm·높이 약 12mm, 두 원통 중심 사이 약 26mm.
+  // 핀은 기판 아래 가장자리에 곧게 나와 있어서, 꽂으면 기판이 보드 위에 세로로 선다.
+  // 위에서 내려다보면 기판은 얇은 막대로, 원통은 앞으로 튀어나온 직사각형으로 보인다.
+  const MM = P / 2.54;                       // 1mm = 구멍 간격(2.54mm) 기준 픽셀
+  const gr = g({'data-step':1, class:'comp'}, L.comp);
+  const y = ROWY.B.a, cx = (X(19) + X(22)) / 2, w = 45 * MM;
+  const canTop = y + 5, canH = 12 * MM, canW = 16 * MM;
+  for (const [dx, t] of [[-13, 'T'], [13, 'R']]){
+    const x = cx + dx * MM;
+    el('rect', {x:x - canW/2, y:canTop, width:canW, height:canH, rx:4, fill:'#c9ccd1', stroke:'#7d838b', 'stroke-width':1.2}, gr);
+    for (let k = 1; k < 8; k++){
+      const lx = x - canW/2 + k * canW / 8;
+      el('line', {x1:lx, x2:lx, y1:canTop + 5, y2:canTop + canH - 5, stroke:'#9aa0a6', 'stroke-width':0.8}, gr);
+    }
+    el('circle', {cx:x, cy:canTop + canH/2, r:11, fill:'#2b2f36'}, gr);
+    el('text', {x, y:canTop + canH/2 + 4, class:'lbl', style:'fill:#e8eaed;font-size:11px'}, gr, t);
+  }
+  el('rect', {x:cx - w/2, y:y - 5, width:w, height:10, rx:1.5, fill:'#1f5fa8', stroke:'#0f2f57'}, gr);
+  ['VCC','Trig','Echo','GND'].forEach((nm, i) => {
+    const x = X(19 + i);
+    el('circle', {cx:x, cy:y, r:3, fill:'#d4af37', stroke:'#7a5f12', 'stroke-width':0.8}, gr);
+    el('text', {x, y:y - 9, class:'lbl', style:'fill:var(--ink);font-size:6px'}, gr, nm);
+  });
+  el('text', {x:cx, y:canTop + canH + 13, class:'lbl', style:'fill:var(--ink);font-size:9px'}, gr, 'HC-SR04 (실물 크기) · 원통이 보드 바깥을 본다');
+  el('text', {x:cx, y:canTop + canH + 25, class:'lbl', style:'font-size:8px'}, gr, '원통 밑에 깔리는 레일 구멍은 쓰지 않는다');
+})();
+
+/* 모듈 */
+const modPinEls = [];
+function modPins(gr, keys, labels){
+  keys.forEach((k, i) => {
+    const [x, y] = MODPIN[k];
+    const p = el('rect', {x:x-4.5, y:y-6, width:9, height:12, rx:1.5, fill:'#d4af37', class:'mpin', 'data-n':k, 'data-id':MOD_NAME(k) + ' 핀'}, gr);
+    holeEls.push(p);
+    el('text', {x, y:y+19, class:'pcbtxt', style:'font-size:6.5px'}, gr, labels[i]);
+  });
+}
+(() => { // OLED
+  const gr = g({'data-step':0}, L.mods);
+  el('rect', {x:96, y:770, width:110, height:90, rx:5, fill:'#1d4f8c', stroke:'#0f2f57'}, gr);
+  el('rect', {x:106, y:804, width:90, height:46, rx:2, fill:'#05080c'}, gr);
+  el('text', {x:151, y:831, class:'pcbtxt', style:'fill:#6fd3ff;font-size:9px'}, gr, '0.96" OLED');
+  modPins(gr, ['oled.GND','oled.VCC','oled.SCL','oled.SDA'], ['GND','VCC','SCL','SDA']);
+})();
+el('text', {x:230, y:812, class:'mini cap', style:'font-size:9.5px'}, L.mods, '모듈은 보드 밖에 두고');
+el('text', {x:230, y:826, class:'mini cap', style:'font-size:9.5px'}, L.mods, '수–암(M–F) 선으로 연결');
+el('text', {x:230, y:840, class:'mini cap', style:'font-size:9.5px'}, L.mods, '(크기는 실제와 다름)');
+
+/* 전선 그리기 */
+const wireEls = WIRES.map(w => {
+  const d = wirePath(w), col = C[w.c];
+  const gr = g({'data-step':w.s, class:'wire', 'data-a':nodeOf(w.a)}, L.wires);
+  el('title', {}, gr, `${w.name} (${C_KO[w.c]})`);
+  el('path', {d, class:'halo', fill:'none', stroke:col, 'stroke-width':13, 'stroke-linecap':'round', 'stroke-linejoin':'round'}, gr);
+  el('path', {d, class:'casing', fill:'none', 'stroke-width':6.6, 'stroke-linecap':'round', 'stroke-linejoin':'round'}, gr);
+  el('path', {d, fill:'none', stroke:col, 'stroke-width':4.2, 'stroke-linecap':'round', 'stroke-linejoin':'round'}, gr);
+  for (const s of [w.a, w.b]){
+    const [x, y] = pt(s);
+    el('rect', {x:x-3.5, y:y-3.5, width:7, height:7, rx:1.5, fill:'#2b2b2b', stroke:col, 'stroke-width':1.6}, gr);
+  }
+  return gr;
+});
+
+/* ---------- 연결 계산 ---------- */
+let parent = {};
+const find = x => { while (parent[x] && parent[x] !== x){ parent[x] = parent[parent[x]] || parent[x]; x = parent[x]; } return x; };
+const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[ra] = rb; };
+let cur = 0;
+function buildNets(){
+  parent = {};
+  WIRES.forEach(w => { if (w.s <= cur) union(nodeOf(w.a), nodeOf(w.b)); });
+  union('A3ae', 'B3fj'); // ESP32 GND 두 핀은 보드 안에서 연결
+}
+function describe(root){
+  const members = new Set();
+  holeEls.forEach(h => { if (find(h.dataset.n) === root) members.add(h.dataset.n); });
+  const parts = [];
+  if (members.has('A+')) parts.push('<b>5V</b> (ESP32 VIN · USB 5V)');
+  if (members.has('A-') || members.has('B-')) parts.push('<b>GND</b>');
+  members.forEach(n => {
+    const p = espPinOf(n); if (!p) return;
+    if (p === 'GND') return;
+    if (p === 'VIN'){ parts.push('ESP32 <b>VIN</b> — <b>5V</b> (USB 5V)'); return; }
+    parts.push(`ESP32 <b>${pinName(p)}</b>` + (PIN_ROLE[p] ? ` (${PIN_ROLE[p]})` : '') + (p === '3V3' ? ' — 3.3V' : ''));
+  });
+  members.forEach(n => { if (MODPIN[n]) parts.push(MOD_NAME(n)); });
+  LABELS.forEach(l => { if (l.s <= cur && members.has(l.n)) parts.push(l.t); });
+  if (!parts.length){
+    if (RAIL_NAME[root]) return '아직 아무것도 연결되지 않은 레일 (가로 25구멍이 모두 이어짐)';
+    return '아직 비어 있는 줄 (세로 5구멍이 한 줄로 이어짐)';
+  }
+  return parts.join(' · ');
+}
+const info = document.getElementById('info');
+const DEFAULT_INFO = '구멍·핀·전선에 마우스를 올리면 <b>전기적으로 이어진 곳</b>이 함께 표시된다.';
+function clearHl(){
+  holeEls.forEach(h => h.classList.remove('hl'));
+  wireEls.forEach(w => w.classList.remove('whl'));
+}
+function showNet(n, label){
+  clearHl();
+  const root = find(n);
+  let cnt = 0;
+  holeEls.forEach(h => {
+    if (find(h.dataset.n) !== root) return;
+    if (h.closest('.ghost') || h.closest('.future')) return;
+    h.classList.add('hl');
+    if (h.classList.contains('hole')) cnt++;
+  });
+  wireEls.forEach(w => { if (!w.classList.contains('future') && find(w.dataset.a) === root) w.classList.add('whl'); });
+  info.innerHTML = `<b>${label}</b> · 이어진 구멍 ${cnt}개 — ${describe(root)}`;
+}
+svg.addEventListener('pointerover', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.n){ showNet(t.dataset.n, t.dataset.id); return; }
+  const w = t.closest && t.closest('.wire');
+  if (w){ showNet(w.dataset.a, w.querySelector('title').textContent); return; }
+});
+svg.addEventListener('pointerleave', () => { clearHl(); info.innerHTML = DEFAULT_INFO; });
+
+/* ---------- 단계 ---------- */
+const SRC = ["// Phase 1-2 초음파 거리 재기 (1-1 LED + 버튼은 그대로 둔다)", "// 1) HC-SR04로 0.2초마다 거리를 재서 시리얼과 OLED에 보여 준다", "// 2) 버튼을 누르면 LED가 켜짐 <-> 꺼짐으로 바뀐다 (1-1과 같음)", "// 3) pulseIn()이 메아리를 기다리는 동안 loop()가 멈춘다는 걸", "//    \"측정 N ms\"로 직접 보게 한다 -> 1-3에서 이 멈춤을 줄이는 이유가 된다", "//", "// 배선 (docs/guides/phase1-2-ultrasonic.html)", "//   초음파 : VCC -> VIN(USB 5V), GND -> GND", "//            Trig <- GPIO18 (ESP32의 3.3V 신호로도 HC-SR04가 알아듣는다)", "//            Echo -> 1kΩ -> ●(가운데) -> 2kΩ -> GND,  ● -> GPIO19", "//            Echo는 5V를 내보내는데 GPIO는 3.3V까지라서 분배기로 약 3.3V로 낮춘다", "//   LED    : GPIO26 -> 220옴 -> LED(+) -> LED(-) -> GND   (1-1과 같음)", "//   버튼   : GPIO13 -> 버튼 -> GND, 내부 풀업               (1-1과 같음)", "//   OLED   : SDA -> GPIO21, SCL -> GPIO22                   (1-0과 같음)", "", "#include <Arduino.h>           // pinMode(), digitalRead(), digitalWrite(), millis(), micros(), pulseIn(), Serial", "#include <Wire.h>              // I2C", "#include <Adafruit_GFX.h>      // 글자, 도형 그리기", "#include <Adafruit_SSD1306.h>  // SSD1306 OLED 드라이버", "", "// ---------- 핀 ----------", "constexpr int LED_PIN = 26;", "constexpr int BUTTON_PIN = 13;", "constexpr int SDA_PIN = 21;", "constexpr int SCL_PIN = 22;", "constexpr int TRIG_PIN = 18;  // ESP32 -> 센서: \"지금 쏴\" 신호", "constexpr int ECHO_PIN = 19;  // 센서 -> ESP32: 메아리가 올 때까지의 시간만큼 HIGH (분배기를 거친다)", "", "// ---------- OLED ----------", "constexpr int SCREEN_WIDTH = 128;", "constexpr int SCREEN_HEIGHT = 64;", "constexpr int OLED_RESET_PIN = -1;  // 4핀 모듈은 리셋 핀이 없다", "Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET_PIN);", "bool oledReady = false;  // OLED가 없어도 LED와 시리얼은 동작하게 하려고 따로 기억한다", "", "// ---------- 디바운스 (1-1과 같음) ----------", "// 버튼 접점은 누르는 순간 몇 ms 동안 붙었다 떨어졌다를 반복한다 (채터링).", "// 그래서 \"읽은 값이 DEBOUNCE_MS 동안 그대로일 때만\" 진짜로 바뀐 걸로 친다.", "constexpr unsigned long DEBOUNCE_MS = 30;", "", "// 내부 풀업이라 안 누르면 HIGH, 누르면 LOW", "int rawState = HIGH;               // 방금 digitalRead로 읽은 값 (떨림 포함)", "int stableState = HIGH;            // 디바운스를 통과한 값 (이걸로 판단한다)", "unsigned long rawChangedAtMs = 0;  // rawState가 마지막으로 바뀐 시각", "int rawChangeCount = 0;            // 이번 누름이 인정되기까지 raw 값이 몇 번 바뀌었나 (채터링 관찰용)", "", "// ---------- 초음파 ----------", "// 몇 ms마다 잴지. HC-SR04는 한 번 쏜 뒤 메아리가 잦아들 때까지 약 60ms는 쉬어야", "// 이전 소리를 새 메아리로 착각하지 않는다. 200ms면 넉넉하고, 시리얼도 읽을 만한 속도다.", "constexpr unsigned long MEASURE_INTERVAL_MS = 200;", "", "// pulseIn()이 Echo HIGH를 최대 몇 µs까지 기다릴지.", "// 소리는 1cm 왕복에 약 58µs가 걸리므로 30000µs ≈ 517cm. 센서 한계(약 400cm)보다 조금 길게 잡았다.", "// 이 시간 안에 메아리가 없으면 pulseIn()은 0을 돌려준다.", "constexpr unsigned long ECHO_TIMEOUT_US = 30000;", "", "// 센서가 믿을 만하게 재는 범위 (데이터시트 기준 2~400cm)", "constexpr float MIN_CM = 2.0;", "constexpr float MAX_CM = 400.0;", "", "unsigned long lastMeasureAtMs = 0;  // 마지막으로 잰 시각", "float distanceCm = -1;              // 마지막 거리. 음수 = 못 잼 (화면에 \"---\")", "unsigned long echoUs = 0;           // 마지막 Echo HIGH 길이 (µs). 0 = 메아리 없음", "unsigned long measureUs = 0;        // 한 번 재는 데 loop()가 멈춰 있던 시간 (µs)", "", "// ---------- 상태 ----------", "bool ledOn = false;", "int pressCount = 0;", "", "// 화면 전체를 다시 그린다. 거리를 잴 때와 버튼을 눌렀을 때 부른다", "void drawScreen() {", "  if (!oledReady) return;", "", "  display.clearDisplay();", "  display.setTextColor(SSD1306_WHITE);", "", "  display.setTextSize(1);", "  display.setCursor(0, 0);", "  display.println(\"Phase 1-2 Ultrasonic\");  // 기본 폰트는 한글을 못 그린다", "", "  // 거리: 글자 3배(18x24픽셀)로 크게. 128픽셀 폭에 7글자까지 들어간다", "  display.setTextSize(3);", "  display.setCursor(0, 16);", "  if (distanceCm < 0) {", "    display.print(\"---\");", "  } else {", "    display.printf(\"%.1f\", distanceCm);  // 예: 23.4", "  }", "  // 단위는 작게, 큰 숫자의 아랫줄에 맞춘다 (getCursorX(): 방금 쓴 글자 바로 오른쪽 x)", "  display.setTextSize(1);", "  display.setCursor(display.getCursorX() + 2, 32);", "  display.print(\"cm\");", "", "  // 맨 아래 줄: 1-1 상태를 작게", "  display.setCursor(0, 48);", "  display.printf(\"echo %lu us\\n\", echoUs);", "  display.printf(\"LED %s  Press %d\", ledOn ? \"ON \" : \"OFF\", pressCount);", "", "  display.display();", "}", "", "// 1-0과 같은 방식: 0x3C, 0x3D 중 대답하는 주소를 찾는다. 없으면 0", "uint8_t findOledAddress() {", "  const uint8_t candidates[] = {0x3C, 0x3D};", "  for (uint8_t addr : candidates) {", "    Wire.beginTransmission(addr);", "    if (Wire.endTransmission() == 0) return addr;  // 0 = 장치가 대답(ACK)함", "  }", "  return 0;", "}", "", "// 초음파를 한 번 쏘고 거리를 잰다. 결과는 distanceCm, echoUs, measureUs에 넣는다", "void measureDistance() {", "  unsigned long startUs = micros();  // micros(): 켜진 뒤 지난 시간(µs). millis()의 1000배 촘촘한 버전", "", "  // 1) Trig에 10µs HIGH 펄스를 준다 = \"지금 쏴\"", "  //    앞에 2µs LOW를 먼저 주는 건, 혹시 HIGH로 남아 있었어도 깨끗한 상승 엣지를 만들려는 것", "  //    delayMicroseconds(): µs 단위로 멈춘다. 10µs는 너무 짧아서 millis()로는 못 잰다", "  digitalWrite(TRIG_PIN, LOW);", "  delayMicroseconds(2);", "  digitalWrite(TRIG_PIN, HIGH);", "  delayMicroseconds(10);", "  digitalWrite(TRIG_PIN, LOW);", "", "  // 2) 센서가 40kHz 소리 8번을 쏘고, Echo를 HIGH로 올린다.", "  //    메아리가 돌아오면 Echo를 LOW로 내린다. 그 HIGH 길이가 곧 왕복 시간이다.", "  //    pulseIn(핀, HIGH, timeout): 핀이 HIGH가 될 때까지 기다리고, 다시 LOW가 될 때까지", "  //    걸린 시간을 µs로 돌려준다. 그동안 이 함수에서 빠져나오지 않는다 (블로킹).", "  //    -> 멀수록, 앞에 아무것도 없을수록(타임아웃까지) loop()가 오래 멈춘다", "  echoUs = pulseIn(ECHO_PIN, HIGH, ECHO_TIMEOUT_US);", "", "  measureUs = micros() - startUs;", "", "  // 3) µs -> cm", "  //    소리 속도 약 343m/s = 0.0343cm/µs. 왕복이니 2로 나눈다", "  //    거리 = echoUs × 0.0343 / 2 = echoUs / 58.3  (보통 58로 쓴다)", "  if (echoUs == 0) {", "    distanceCm = -1;  // 타임아웃: 앞에 아무것도 없거나 너무 멀다 (또는 Echo 배선 문제)", "    return;", "  }", "  float cm = echoUs / 58.0;", "  distanceCm = (cm >= MIN_CM && cm <= MAX_CM) ? cm : -1;", "}", "", "void setup() {", "  Serial.begin(115200);  // platformio.ini의 monitor_speed와 같아야 한다", "  delay(1000);           // setup()에서 한 번만 쓰는 delay. 모니터가 붙을 시간을 준다", "", "  Serial.println();", "  Serial.println(\"=== Phase 1-2 초음파 거리 ===\");", "", "  // OUTPUT: 이 핀으로 전압을 내보낸다. HIGH = 3.3V, LOW = 0V", "  pinMode(LED_PIN, OUTPUT);", "  digitalWrite(LED_PIN, LOW);", "", "  // Trig는 평소에 LOW로 둔다. HIGH로 떠 있으면 센서가 엉뚱할 때 쏠 수 있다", "  pinMode(TRIG_PIN, OUTPUT);", "  digitalWrite(TRIG_PIN, LOW);", "", "  // Echo는 그냥 INPUT. 풀업/풀다운을 켜지 않는다.", "  // 분배기의 2kΩ이 이미 GND 쪽으로 끌어내리고 있어서, 센서가 LOW일 때 핀이 떠 있지 않다.", "  // 여기서 내부 풀업(수십 kΩ, 3.3V)을 켜면 분배기 전압이 살짝 올라가 계산이 틀어진다.", "  pinMode(ECHO_PIN, INPUT);", "", "  // 버튼: 내부 풀업 (1-1과 같음)", "  pinMode(BUTTON_PIN, INPUT_PULLUP);", "  rawState = stableState = digitalRead(BUTTON_PIN);", "", "  Wire.begin(SDA_PIN, SCL_PIN);", "  uint8_t addr = findOledAddress();", "  if (addr == 0) {", "    Serial.println(\"OLED가 안 보인다 (0x3C/0x3D 대답 없음). 시리얼로만 계속한다\");", "  } else if (!display.begin(SSD1306_SWITCHCAPVCC, addr)) {", "    Serial.println(\"OLED 초기화 실패 (화면 버퍼 메모리를 못 잡음). 시리얼로만 계속한다\");", "  } else {", "    oledReady = true;", "    Serial.printf(\"OLED 켜짐: 0x%02X\\n\", addr);", "  }", "  drawScreen();", "", "  Serial.println(\"센서 앞에 손을 가까이 했다 멀리 해 보세요\");", "}", "", "// 디바운스를 통과해 \"안 눌림 -> 눌림\"으로 바뀐 순간에 한 번 불린다 (1-1과 같음)", "void onPressed() {", "  pressCount++;", "  ledOn = !ledOn;", "  digitalWrite(LED_PIN, ledOn ? HIGH : LOW);", "", "  Serial.printf(\"[버튼] 눌림 #%d → LED %s (raw 변화 %d번)\\n\",", "                pressCount, ledOn ? \"ON\" : \"OFF\", rawChangeCount);", "  drawScreen();", "}", "", "// 버튼 디바운스 한 번 (1-1의 loop() 내용을 함수로 옮긴 것)", "void updateButton(unsigned long now) {", "  int reading = digitalRead(BUTTON_PIN);", "", "  // 1) raw 값이 바뀌면 시각만 기록하고 아직 믿지 않는다", "  if (reading != rawState) {", "    rawState = reading;", "    rawChangedAtMs = now;", "    rawChangeCount++;", "  }", "", "  // 2) raw 값이 DEBOUNCE_MS 동안 그대로이고, 믿고 있던 값과 다르면 그때 인정한다", "  if (now - rawChangedAtMs >= DEBOUNCE_MS && rawState != stableState) {", "    stableState = rawState;", "    // 3) 엣지 감지: HIGH -> LOW로 바뀐 순간에만 토글", "    if (stableState == LOW) {", "      onPressed();", "    }", "    rawChangeCount = 0;", "  }", "}", "", "void loop() {", "  unsigned long now = millis();", "", "  updateButton(now);", "", "  // MEASURE_INTERVAL_MS마다 한 번만 잰다. delay(200)을 쓰지 않으니", "  // 재지 않는 동안에는 버튼을 계속 읽을 수 있다.", "  // (재는 동안에는 pulseIn() 때문에 최대 약 30ms 멈춘다. 그게 이번 단계에서 볼 것)", "  if (now - lastMeasureAtMs >= MEASURE_INTERVAL_MS) {", "    lastMeasureAtMs = now;", "    measureDistance();", "", "    if (distanceCm < 0) {", "      Serial.printf(\"[초음파] --- (메아리 없음 또는 범위 밖, echo %lu µs, 측정 %lu ms)\\n\",", "                    echoUs, measureUs / 1000);", "    } else {", "      Serial.printf(\"[초음파] %.1f cm (echo %lu µs, 측정 %lu ms)\\n\",", "                    distanceCm, echoUs, measureUs / 1000);", "    }", "    drawScreen();", "  }", "}"];
+const SNIP = {"pins": [[26, 27]], "trigSetup": [[156, 158]], "echoSetup": [[160, 163]], "trigger": [[113, 123]], "pulse": [[125, 132]], "convert": [[134, 142]], "consts": [[47, 59]], "loop": [[217, 238]], "measureAll": [[113, 143]]};
+const PULSE_LINE = 130;
+// 한 줄을 HTML로: 문자열은 .st, // 뒤는 .cm
+function hlLine(t){
+  const esc = x => x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  let out = '', i = 0, inStr = false, buf = '';
+  while (i < t.length){
+    const ch = t[i];
+    if (!inStr && ch === '/' && t[i+1] === '/'){ out += esc(buf) + `<span class="cm">${esc(t.slice(i))}</span>`; return out; }
+    if (ch === '"'){
+      if (!inStr){ out += esc(buf); buf = '"'; inStr = true; }
+      else { buf += '"'; out += `<span class="st">${esc(buf)}</span>`; buf = ''; inStr = false; }
+      i++; continue;
+    }
+    if (inStr && ch === '\\'){ buf += t.slice(i, i+2); i += 2; continue; }
+    buf += ch; i++;
+  }
+  return out + esc(buf);
+}
+function linesHtml(a, b){
+  let h = '';
+  for (let n = a; n <= b; n++) h += `<div class="l" data-ln="${n}"><span class="ln">${n}</span><span class="tx">${hlLine(SRC[n-1]) || ' '}</span></div>`;
+  return h;
+}
+// 단계 카드용 코드 조각. 떨어진 구간 사이에는 ⋮ 를 넣는다
+function code(key, cap){
+  const parts = SNIP[key].map(([a, b]) => linesHtml(a, b));
+  return `<div class="code"><div class="code-cap">main.cpp · ${cap}</div><pre>${parts.join('<div class="gap">⋮</div>')}</pre></div>`;
+}
+document.getElementById('fullcodeBody').innerHTML = `<div class="code"><pre>${linesHtml(1, SRC.length)}</pre></div>`;
+
+// 전체 복사: 줄 번호 없이 main.cpp 원문 그대로 클립보드에 넣는다
+document.getElementById('copyAll').addEventListener('click', async (e) => {
+  const btn = e.currentTarget, text = SRC.join('\n') + '\n';
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // 클립보드 API가 막힌 환경(file:// 등)이면 옛 방식으로
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  btn.textContent = '복사됨 ✓';
+  setTimeout(() => { btn.textContent = '전체 복사'; }, 1500);
+});
+
+const STEPS = [
+  {short:'지금', title:'지금 보드 상태 (1-1까지 꽂은 것)', html:`
+    <p>1-0, 1-1에서 꽂은 것은 <b>모두 그대로 둔다.</b> 이번에는 보드 B 아래쪽에 <b>초음파 센서 하나와 저항 두 개</b>, 전선 네 개만 더한다.</p>
+    <ul>
+      <li>ESP32: USB가 왼쪽, 2~16열. 위 핀줄은 A의 a행, 아래 핀줄은 B의 j행</li>
+      <li>GND: ESP32 GND → A − 레일, A − 레일 ↔ B − 레일</li>
+      <li>OLED: VCC → 3V3, GND → B − 레일, SDA → GPIO21, SCL → GPIO22</li>
+      <li>LED: GPIO26 → 220Ω → LED → A − 레일 / 버튼: GPIO13 → 버튼 → A − 레일</li>
+      <li>LED는 <b>긴 다리(+)가 22열</b>(220Ω 쪽), <b>짧은 다리(−)가 23열</b>(− 레일 쪽)이다. 그림에도 적어 두었다</li>
+    </ul>
+    <div class="note">지금 꽂힌 선이 그림과 <b>똑같은 구멍일 필요는 없다.</b> 같은 ESP32 핀의 세로줄, 같은 레일에 꽂혀 있으면 전기적으로 같다. 구멍에 마우스를 올리면 어디까지 이어져 있는지 보인다.</div>
+    <h3>코드: 새로 쓰는 핀</h3>
+    ${code('pins', '핀')}
+    <p class="mini">LED, 버튼, OLED 코드는 1-1과 같다. 버튼 처리는 <code>updateButton()</code> 함수로 옮겼을 뿐 내용은 그대로다.</p>
+    <p class="mini">그림 읽는 법: <code>B-a19</code> = 보드 B, a행, 19열. 열 번호는 <b>왼쪽이 1</b>이다.</p>`},
+  {short:'센서', title:'HC-SR04 꽂기 + 5V, GND', html:`
+    <ul>
+      <li>센서 핀 4개를 보드 B의 <b>a행</b>에 바로 꽂는다: <code>B-a19</code> VCC, <code>a20</code> Trig, <code>a21</code> Echo, <code>a22</code> GND. <b>원통이 보드 바깥(그림 아래쪽)</b>을 보게 세운다.</li>
+      <li>꽂기 전에 <b>센서 기판에 적힌 글자</b>(VCC, Trig, Echo, Gnd)를 본다. 원통 쪽에서 봤을 때 왼쪽부터 VCC … Gnd 순서면 그림과 같다.</li>
+      <li>기판 폭이 45mm라 12~29열 앞을 가리고, 원통이 아래 레일 위로 튀어나온다. 원통 밑의 레일 구멍은 쓰지 않는다.</li>
+      <li>빨간 선: ESP32 <b>VIN</b> 줄(<code>A-b2</code>) → 센서 VCC 줄(<code>B-e19</code>). ESP32 위로 넘어간다.</li>
+      <li>검은 선: 센서 GND 줄(<code>B-d22</code>) → ESP32 아래쪽 GND 줄(<code>B-h3</code>).</li>
+    </ul>
+    <h3>왜 VIN인가</h3>
+    <p>HC-SR04는 <b>5V로만</b> 제대로 돈다. ESP32의 <b>VIN</b> 핀은 USB 5V가 그대로 나오는 곳이고, <b>3V3</b>은 보드의 전압 조정기를 거친 3.3V다. OLED는 3V3, 초음파는 VIN이라 둘이 섞이지 않게 한다. 마우스를 빨간 선에 올리면 3V3 핀과 이어지지 않는 게 보인다.</p>
+    <h3>왜 − 레일이 아니라 ESP32 GND 핀인가</h3>
+    <p>센서 앞의 레일은 원통이 덮고 있고, 기판이 a행에 서 있어서 a행 너머로 선을 넘길 수 없다. 그래서 같은 GND인 ESP32 아래쪽 GND 핀(B 3열)으로 간다.</p>
+    <p class="mini">센서가 보드 끝을 보게 세운 건 키트 사진과 같은 방향이다. 1-5에서는 센서를 서보 위로 옮긴다.</p>`},
+  {short:'Trig', title:'Trig ← GPIO18', html:`
+    <ul>
+      <li>하늘색 선: GPIO18 줄(<code>B-h10</code>) → 센서 Trig 줄(<code>B-e20</code>)</li>
+    </ul>
+    <p>Trig는 ESP32가 센서에게 "지금 쏴"라고 알리는 선이다. 10µs 동안 HIGH를 주면 센서가 40kHz 소리를 8번 내보낸다. 신호가 ESP32에서 센서로 가니 3.3V가 그대로 센서에 들어갈 뿐이고, HC-SR04는 이 정도 전압도 HIGH로 알아듣는다. <b>저항이 필요 없다.</b></p>
+    <h3>코드: Trig 준비와 10µs 펄스</h3>
+    ${code('trigSetup', 'setup()')}
+    ${code('trigger', 'measureDistance() 앞부분')}
+    <p class="mini"><code>delayMicroseconds()</code>는 µs 단위로 멈춘다. 10µs는 짧아서 <code>loop()</code>가 멈추는 건 느낄 수 없다. 오래 멈추는 건 다음 단계의 <code>pulseIn()</code>이다.</p>`},
+  {short:'분배기', title:'Echo → 분배기 → GPIO19', html:`
+    <ul>
+      <li><b>R1 1kΩ</b>(갈 검 검 갈 갈): <code>B-e21 ↔ e29</code>. Echo 줄(21열)과 가운데(29열) 사이. <b>왼쪽 다리가 꼭 21열</b>이어야 한다 (19열이면 5V 전원이 바로 분배기로 간다)</li>
+      <li><b>R2 2kΩ</b>(빨 검 검 갈 갈): <code>B-c22 ↔ c29</code>. 가운데(29열)와 GND 줄(22열) 사이</li>
+      <li>분홍 선: 분배기 가운데(<code>B-d29</code>) → GPIO19 줄(<code>B-g11</code>)</li>
+    </ul>
+    <div class="formula">Echo(5V) ─ R1 1kΩ ─ ● ─ R2 2kΩ ─ GND
+                     │
+                   GPIO19
+
+● 전압 = 5V × 2k ÷ (1k + 2k) ≈ 3.33V
+USB 5V가 실제로 4.7V쯤이면 ≈ 3.1V
+ESP32가 HIGH로 읽는 기준 ≈ 2.5V (3.3V × 0.75)</div>
+    <p>Echo는 센서가 ESP32에게 "메아리 올 때까지 이만큼 걸렸다"를 <b>HIGH의 길이</b>로 알리는 선이다. 센서는 5V로 HIGH를 내니, 그대로 받으면 GPIO 한계(3.3V)를 넘는다. 저항 두 개로 전압을 나눠서 2/3만 GPIO19에 준다.</p>
+    <p>GPIO19 선을 21열(Echo)이 아니라 <b>29열(가운데)</b>에 꽂는 게 핵심이다. 21열에 마우스를 올리면 5V 펄스 줄, 29열에 올리면 GPIO19와 이어진 3.3V 줄로 따로 나온다.</p>
+    <h3>코드: Echo 받기</h3>
+    ${code('echoSetup', 'setup()')}
+    ${code('pulse', 'measureDistance() · pulseIn')}
+    ${code('convert', 'measureDistance() · µs → cm')}
+    <p class="try">▶ <a href="#sim">작동 예시</a>에서 거리를 바꾸면 Echo 펄스 길이와 <code>pulseIn()</code>이 붙잡는 시간이 같이 바뀐다. 저항을 바꿔 꽂으면 어떻게 되는지도 볼 수 있다.</p>
+    <p class="mini">저항은 방향이 없다. R1, R2 몸통이 서로 닿아도 괜찮지만, 다리끼리 닿으면 안 된다.</p>`},
+  {short:'체크', title:'전원 넣기 전 체크리스트', full:true, html:`
+    <div class="check" id="checklist"></div>
+    <div class="note">이번에는 <b>5V(VIN)를 보드에 처음 끌어왔다.</b> USB를 꽂고 1~2초 동안 냄새와 열을 확인한다. ESP32의 전원 LED가 안 켜지거나 Mac이 USB 전원 경고를 띄우면 5V와 GND가 붙은 것이다. 바로 뽑는다.</div>`},
+  {short:'업로드', title:'코드 올리기', full:true, html:`
+    <p>코드는 연습용 프로젝트 <code>Esp32/test/ultrasonic/src/main.cpp</code>에 있다 (ble-radar 저장소 밖. <code>ble-radar/firmware/</code>는 Phase 2 BLE 펌웨어 자리라 비워 둔다). 단계 카드에 나온 조각이 이번에 바뀐 부분이고, 한 번에 보려면 <a href="#fullcode">페이지 아래 전체 코드</a>를 본다. 순서는 1-1과 같다: <b>빌드 → 업로드 → 모니터</b>. 명령은 <code>Esp32/test/ultrasonic/</code> 폴더 안에서 친다 (<code>cd ~/Documents/Workspace/Esp32/test/ultrasonic</code>).</p>
+    <ol>
+      <li><b>빌드</b>: <code>pio run</code>. 마지막 줄이 <code>[SUCCESS]</code>면 통과</li>
+      <li><b>업로드</b>: <code>pio run -t upload</code></li>
+      <li><b>모니터</b>: <code>pio device monitor</code>. 끝낼 때는 <kbd>Ctrl</kbd>+<kbd>C</kbd></li>
+    </ol>
+    <div class="note"><b>자주 막히는 곳</b>
+      <ul>
+        <li><code>Connecting....____</code>에서 멈춘다 → 보드의 <b>BOOT 버튼을 누른 채로</b> 다시 업로드하고, <code>Writing at …</code>가 보이면 뗀다.</li>
+        <li><code>could not open port</code> 또는 <code>Resource busy</code> → 모니터가 켜져 있다. 모니터를 끄고 업로드한다.</li>
+        <li>모니터에 아무것도 안 나온다 → 보드의 <b>EN 버튼</b>(리셋)을 누르면 처음부터 다시 나온다.</li>
+        <li>글자가 깨진다 → 코드의 시리얼 속도와 <code>monitor_speed</code>(115200)가 다르다.</li>
+      </ul>
+    </div>
+    <p class="mini">한 번에: <code>pio run -t upload -t monitor</code>. 이번에는 시리얼이 0.2초마다 한 줄씩 계속 찍힌다.</p>`},
+  {short:'확인', title:'코드 올린 뒤 확인', full:true, html:`
+    <p>순서대로 본다. 어디서 멈췄는지가 곧 문제의 위치다.</p>
+    <ol>
+      <li><b>시작</b>: 시리얼에 <code>=== Phase 1-2 초음파 거리 ===</code>, OLED 맨 위에 <code>Phase 1-2 Ultrasonic</code>이 보인다.</li>
+      <li><b>거리</b>: 시리얼에 <code>[초음파] 23.4 cm (echo 1357 µs, 측정 1 ms)</code> 같은 줄이 0.2초마다 찍히고, OLED에 큰 숫자로 나온다.</li>
+      <li><b>손 가까이</b>: 센서 앞 10~50cm에서 손바닥을 앞뒤로 움직이면 숫자가 따라 바뀐다. 줄자로 30cm쯤에 책을 세워 두고 재 보면 ±1~2cm 안에 들어온다.</li>
+      <li><b>멈추는 시간</b>: 멀수록 <code>echo</code> 값과 <code>측정 N ms</code>가 커진다. 천장처럼 아무것도 안 걸리는 쪽을 향하면 <code>---</code>가 나오고 <code>측정 30 ms</code>쯤이 된다. 이게 <code>pulseIn()</code>이 <code>loop()</code>를 붙잡는 시간이다.</li>
+      <li><b>1-1 기능</b>: 버튼을 누르면 LED가 토글되고 OLED 아래 줄 <code>Press</code>가 1씩 오른다.</li>
+    </ol>
+    <h3>안 될 때 볼 곳</h3>
+    <ul>
+      <li>항상 <code>---</code>이고 <code>echo 0 µs</code> → Echo 쪽이다. GPIO19 선이 29열인지, R2(2kΩ)가 GND 쪽인지, R1이 10kΩ이 아닌지. 그다음 센서 VCC가 VIN인지, Trig 선</li>
+      <li>숫자가 2~3cm에 멈춰 있다 → 원통 앞이 막혔거나, 센서가 책상 면을 보고 있다</li>
+      <li>숫자가 크게 튄다 → 비스듬한 면, 천, 스펀지는 소리를 흡수하거나 빗나가게 한다. 평평하고 딱딱한 면으로 재 본다</li>
+      <li>센서를 꽂자 ESP32가 계속 재부팅된다 → 빨간 VIN 선이 GND 줄에 닿았다</li>
+    </ul>
+    <h3>코드에서 볼 곳</h3>
+    <ul>
+      <li><code>digitalWrite</code> + <code>delayMicroseconds(10)</code>: Trig에 10µs 펄스</li>
+      <li><code>pulseIn(핀, HIGH, timeout)</code>: HIGH가 이어진 시간을 µs로. 메아리가 올 때까지 <b>멈춰서 기다린다</b>(블로킹). 타임아웃이면 0</li>
+      <li><b>µs → cm</b>: 소리는 1cm 왕복에 약 58µs. 그래서 <code>echoUs / 58</code></li>
+      <li><code>micros()</code>: 측정 전후 시각의 차이로 <code>loop()</code>가 멈춘 시간을 잰다. 1-3에서 이 멈춤을 다룬다</li>
+    </ul>
+    <div class="note">끝나면 실제로 꽂은 Trig, Echo 핀과 분배기 저항 값을 <code>docs/wiring.md</code>에 적는다. 막히면 "TS 모드"라고 말한다.</div>`},
+];
+const CHECKS = [
+  'USB를 뺀 상태에서 배선했다',
+  'ESP32 맨 왼쪽 핀(위 VIN, 아래 3V3)이 <b>2열</b>에 있다. 1열은 비어 있다',
+  '센서 기판의 글자 VCC, Trig, Echo, Gnd가 <b>B-a19, a20, a21, a22</b> 순서와 맞는다',
+  '센서 VCC 줄(19열)이 <b>VIN</b>(보드 A 2열)과 이어졌다. 3V3(보드 B 2열)이 아니다',
+  '<b>2kΩ</b>(빨 검 검 갈 갈)이 GND 쪽(22열 ↔ 29열), <b>1kΩ</b>(갈 검 검 갈 갈)이 Echo 쪽(21열 ↔ 29열)이다',
+  '1kΩ 자리에 10kΩ(갈 검 검 <b>빨</b> 갈)을 꽂지 않았다. 넷째 띠가 갈색이다',
+  'GPIO19 선이 21열(Echo)이 아니라 <b>29열(분배기 가운데)</b>에 꽂혔다',
+  '빨간 VIN 선과 그 줄(A 2열, B 19열)이 GND 줄이나 − 레일에 닿지 않았다',
+  '(LED·버튼을 다시 꽂았다면) LED 긴 다리(+)가 22열, 짧은 다리(−)가 23열이다',
+  '핀이 휘거나 옆 구멍에 잘못 꽂힌 곳이 없다 (열 번호를 다시 센다)',
+  '실제로 꽂은 핀 번호를 docs/wiring.md 표에 직접 적었다',
+];
+
+const stepper = document.getElementById('stepper');
+const stepBtns = STEPS.map((s, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = `${i} ${s.short}`;
+  b.addEventListener('click', () => go(i));
+  stepper.appendChild(b); return b;
+});
+const legend = document.getElementById('legend');
+[['red','5V (VIN 핀)'],['orange','3.3V (3V3 핀)'],['black','GND'],['blue','OLED SDA'],['green','OLED SCL'],
+ ['yellow','LED (GPIO26)'],['purple','버튼 (GPIO13)'],['cyan','초음파 Trig (GPIO18)'],['pink','Echo → 분배기 → GPIO19']]
+ .forEach(([c, t]) => { const s = document.createElement('span'); s.innerHTML = `<i class="sw" style="background:${C[c]};margin-top:0"></i>${t}`; legend.appendChild(s); });
+
+const card = document.getElementById('stepCard');
+const LAST = STEPS.length - 1;
+function render(){
+  buildNets();
+  document.querySelectorAll('[data-step]').forEach(e => {
+    const s = +e.dataset.step;
+    e.classList.toggle('future', s > cur);
+    e.classList.toggle('past', !STEPS[cur].full && s < cur && !e.hasAttribute('data-keep'));
+    e.classList.toggle('now', s === cur);
+  });
+  L.inner.classList.toggle('ghost', true);
+  ghostNote.classList.toggle('on', true);
+  for (const k in pinLbl){ pinLbl[k].classList.remove('used'); pinLbl[k].style.fill = ''; }
+  WIRES.forEach(w => { if (w.pin && w.s <= cur){ const t = pinLbl[w.pin]; t.classList.add('used'); t.style.fill = w.s === cur || STEPS[cur].full ? C[w.c] === C.black ? '#fff' : C[w.c] : ''; } });
+
+  stepBtns.forEach((b, i) => { b.toggleAttribute('aria-current', false); b.classList.toggle('done', i < cur); if (i === cur) b.setAttribute('aria-current', 'step'); });
+  const s = STEPS[cur];
+  const now = WIRES.filter(w => w.s === cur);
+  let conns = '';
+  if (now.length){
+    conns = '<h3>이 단계 전선</h3><ul class="conns">' + now.map(w =>
+      `<li><i class="sw" style="background:${C[w.c]}"></i><span><b>${w.name}</b><br><span class="mini">${where(w.a)} → ${where(w.b)} · ${C_KO[w.c]}</span></span></li>`).join('') + '</ul>';
+  }
+  card.innerHTML = `<div class="kicker">STEP ${cur} / ${LAST}</div><h2>${s.title}</h2>${s.html}${conns}
+    <div class="nav"><button class="btn" id="prev" type="button">← 이전</button><button class="btn primary" id="next" type="button">다음 →</button></div>`;
+  const prev = document.getElementById('prev'), next = document.getElementById('next');
+  prev.disabled = cur === 0; next.disabled = cur === LAST;
+  prev.addEventListener('click', () => go(cur - 1));
+  next.addEventListener('click', () => go(cur + 1));
+  const box = document.getElementById('checklist');
+  if (box){
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem('p12-check') || '[]'); } catch (e) {}
+    CHECKS.forEach((t, i) => {
+      const lab = document.createElement('label');
+      lab.innerHTML = `<input type="checkbox" ${saved[i] ? 'checked' : ''}><span>${t}</span>`;
+      lab.querySelector('input').addEventListener('change', () => {
+        const st = [...box.querySelectorAll('input')].map(x => x.checked);
+        try { localStorage.setItem('p12-check', JSON.stringify(st)); } catch (e) {}
+      });
+      box.appendChild(lab);
+    });
+  }
+  clearHl(); info.innerHTML = DEFAULT_INFO;
+}
+function go(i){
+  cur = Math.max(0, Math.min(LAST, i));
+  history.replaceState(null, '', '#step=' + cur);
+  render();
+}
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea')) return;
+  if (e.key === 'ArrowRight') go(cur + 1);
+  if (e.key === 'ArrowLeft') go(cur - 1);
+});
+
+/* 테마 */
+const themeBtn = document.getElementById('themeBtn');
+const THEMES = [['auto','자동'],['light','라이트'],['dark','다크']];
+let ti = 0;
+try { const t = localStorage.getItem('p12-theme'); ti = Math.max(0, THEMES.findIndex(x => x[0] === t)); } catch (e) {}
+function applyTheme(){
+  const [k, name] = THEMES[ti];
+  if (k === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', k);
+  themeBtn.textContent = '테마: ' + name;
+  try { localStorage.setItem('p12-theme', k); } catch (e) {}
+}
+themeBtn.addEventListener('click', () => { ti = (ti + 1) % THEMES.length; applyTheme(); });
+applyTheme();
+
+
+/* ---------- 작동 예시 (시뮬레이션) ----------
+   main.cpp의 measureDistance()와 같은 계산을 한다. 시간 단위는 ms.
+   센서는 이상적으로 본다: Trig 뒤 약 0.45ms에 Echo가 올라가고, 메아리가 없으면 약 38ms 뒤에 내려간다 */
+(() => {
+  const $ = id => document.getElementById(id);
+  const TIMEOUT = 30;            // ECHO_TIMEOUT_US = 30000µs
+  const RISE = 0.45;             // Trig 뒤 Echo가 HIGH로 올라가기까지 (40kHz 8번 쏘는 시간 포함)
+  const NO_ECHO_HIGH = 38;       // 메아리가 없을 때 HC-SR04가 Echo를 HIGH로 두는 시간
+  const VTH = 3.3 * 0.75;        // ESP32가 HIGH로 읽는 최소 전압 ≈ 2.475V
+  const T_END = 32, XL = 120, XW = 500;
+  const xs = t => XL + Math.min(t, T_END) / T_END * XW;
+
+  /* --- 장치 그림: 센서, 물체, OLED --- */
+  const dev = $('simDev');
+  el('rect', {x:8, y:40, width:20, height:62, rx:2, fill:'#1f5fa8', stroke:'#0f2f57'}, dev);
+  for (const cy of [56, 86]){
+    el('rect', {x:28, y:cy - 12, width:14, height:24, rx:3, fill:'#c9ccd1', stroke:'#7d838b'}, dev);
+    el('circle', {cx:35, cy, r:6, fill:'#2b2f36'}, dev);
+  }
+  el('text', {x:26, y:118, class:'dt'}, dev, 'HC-SR04');
+  const beam = el('g', {}, dev);
+  const wall = el('rect', {x:0, y:30, width:8, height:82, rx:2, fill:'#8a7f6d', stroke:'#5e5446'}, dev);
+  const wallLbl = el('text', {x:0, y:132, class:'dh'}, dev, '');
+  // OLED: 128x64 화면을 1.125배. setTextSize(n) 글자 = 6n × 8n
+  el('rect', {x:196, y:10, width:156, height:100, rx:5, fill:'#1d4f8c', stroke:'#0f2f57'}, dev);
+  el('rect', {x:202, y:24, width:144, height:72, fill:'#05080c'}, dev);
+  const K = 1.125, OX = 202, OY = 24;
+  const oText = (x, cy, size) => el('text', {x:OX + x * K, y:OY + (cy + 7 * size) * K, 'font-size':8 * size * K,
+    lengthAdjust:'spacingAndGlyphs', fill:'#bfe9ff', 'font-family':'ui-monospace,Menlo,monospace'}, dev);
+  const setO = (t, s, size) => { t.textContent = s; if (s) t.setAttribute('textLength', s.length * 6 * size * K); };
+  const oTitle = oText(0, 0, 1), oDist = oText(0, 16, 3), oCm = oText(0, 32, 1), oEcho = oText(0, 48, 1), oLed = oText(0, 56, 1);
+  setO(oTitle, 'Phase 1-2 Ultrasonic', 1);
+  setO(oLed, 'LED OFF  Press 0', 1);
+  el('text', {x:274, y:124, class:'dt'}, dev, 'OLED (128×64)');
+
+  /* --- 타임라인 고정 부분 --- */
+  const tl = $('simTl');
+  const ROW = {trig:[48, 24], echo:[110, 70], gpio:[176, 136]};   // [0V의 y, 최대 전압의 y]
+  const vy = (row, v, vmax) => ROW[row][0] - v / vmax * (ROW[row][0] - ROW[row][1]);
+  el('text', {x:4, y:34, class:'tk'}, tl, 'Trig');
+  el('text', {x:4, y:47, class:'t'}, tl, 'GPIO18 → 센서');
+  el('text', {x:4, y:88, class:'tk'}, tl, 'Echo');
+  el('text', {x:4, y:101, class:'t'}, tl, '센서 → 분배기');
+  el('text', {x:4, y:154, class:'tk'}, tl, 'GPIO19');
+  el('text', {x:4, y:167, class:'t'}, tl, '분배기 가운데');
+  el('text', {x:4, y:203, class:'tk', style:'font-size:10px'}, tl, 'pulseIn()');
+  const grid = [['trig', 0, '0V', 3.3], ['trig', 3.3, '3.3V', 3.3], ['echo', 0, '0V', 5], ['echo', 5, '5V', 5],
+                ['gpio', 0, '0V', 5], ['gpio', 3.3, '3.3V', 5]];
+  for (const [r, v, lab, vmax] of grid){
+    const y = vy(r, v, vmax);
+    el('line', {x1:XL, x2:XL + XW, y1:y, y2:y, stroke:'var(--line)', 'stroke-dasharray':'2 3'}, tl);
+    el('text', {x:XL - 4, y:y + 3, class:'t', 'text-anchor':'end'}, tl, lab);
+  }
+  const yth = vy('gpio', VTH, 5);
+  el('line', {x1:XL, x2:XL + XW, y1:yth, y2:yth, stroke:'#188038', 'stroke-width':1, 'stroke-dasharray':'6 3'}, tl);
+  el('text', {x:XL + XW, y:yth + 12, class:'t', 'text-anchor':'end', style:'fill:#188038'}, tl, `HIGH 기준 ≈ ${VTH.toFixed(2)}V`);
+  for (let t = 0; t <= T_END; t += 4){
+    el('line', {x1:xs(t), x2:xs(t), y1:212, y2:216, stroke:'var(--muted)'}, tl);
+    el('text', {x:xs(t), y:227, class:'t', 'text-anchor':'middle'}, tl, t);
+  }
+  el('text', {x:636, y:227, class:'t', 'text-anchor':'end'}, tl, 'ms');
+  el('line', {x1:xs(TIMEOUT), x2:xs(TIMEOUT), y1:18, y2:212, stroke:'var(--muted)', 'stroke-dasharray':'3 3'}, tl);
+  el('text', {x:xs(TIMEOUT), y:14, class:'tm'}, tl, '타임아웃 30ms');
+  el('text', {x:4, y:252, class:'t'}, tl, '가로 1칸 = 4ms. Trig 10µs 펄스는 이 눈금에서 너무 짧아 세로 막대로 보인다');
+  const dyn = el('g', {}, tl);
+
+  /* --- 코드 --- */
+  const codeEl = $('simCode');
+  const [[CA, CB]] = SNIP.measureAll;
+  codeEl.innerHTML = linesHtml(CA, CB);
+  const TRIG_LINES = [], CONV_LINES = [];
+  for (let n = CA; n <= CB; n++){
+    const s = SRC[n - 1].trim();
+    if (s.startsWith('//')) continue;   // 주석 줄은 강조하지 않는다
+    if (/digitalWrite\(TRIG_PIN|delayMicroseconds/.test(s)) TRIG_LINES.push(n);
+    if (/echoUs == 0|distanceCm = |float cm/.test(s)) CONV_LINES.push(n);
+  }
+  const hlUntil = {};
+  const hl = (lines, ms) => { const t = performance.now() + ms; lines.forEach(n => hlUntil[n] = Math.max(hlUntil[n] || 0, t)); };
+
+  /* --- 계산: main.cpp와 같은 규칙 --- */
+  const distIn = $('simDist'), distOut = $('simDistV'), noneIn = $('simNone'), swapIn = $('simSwap');
+  const serial = $('simSerial'), say = $('sayEvent'), sayWait = $('sayWait');
+  function model(){
+    const none = noneIn.checked, swap = swapIn.checked, d = +distIn.value;
+    // 센서 쪽 Echo: 메아리가 오면 그 왕복 시간만큼 HIGH. 없으면 약 38ms
+    const echoHigh = none ? NO_ECHO_HIGH : d * 58 / 1000;            // ms
+    // 분배기 가운데 전압 = 5V × (GND 쪽 저항) ÷ (두 저항 합)
+    const vMid = swap ? 5 * 1 / (1 + 2) : 5 * 2 / (1 + 2);
+    const seen = vMid >= VTH;                                        // ESP32가 HIGH로 알아보나
+    // pulseIn()은 부른 순간부터 30ms 안에 HIGH가 시작되고 끝나야 값을 돌려준다
+    const ok = seen && RISE + echoHigh <= TIMEOUT;
+    const echoUs = ok ? Math.round(echoHigh * 1000) : 0;
+    const waitMs = ok ? RISE + echoHigh : TIMEOUT;                   // loop()가 멈춘 시간
+    const cm = echoUs / 58;
+    const dist = echoUs === 0 ? -1 : (cm >= 2 && cm <= 400 ? cm : -1);
+    return {none, swap, d, echoHigh, vMid, seen, ok, echoUs, waitMs, dist};
+  }
+
+  function serialLine(t){
+    const div = document.createElement('div'); div.textContent = t; div.className = 'new';
+    serial.querySelectorAll('.new').forEach(x => x.classList.remove('new'));
+    serial.appendChild(div);
+    while (serial.childNodes.length > 120) serial.firstChild.remove();
+    serial.scrollTop = serial.scrollHeight;
+  }
+
+  function drawDevice(M){
+    distOut.textContent = M.none ? '— (없음)' : `${M.d} cm`;
+    distIn.disabled = M.none;
+    beam.replaceChildren();
+    wall.style.display = wallLbl.style.display = M.none ? 'none' : '';
+    // 거리 축은 √ 눈금: 가까운 거리 차이도 눈에 보이게
+    const wx = 52 + Math.sqrt(Math.min(M.d, 520) / 520) * 130;
+    if (!M.none){
+      wall.setAttribute('x', wx);
+      wallLbl.setAttribute('x', wx + 4); wallLbl.textContent = `${M.d}cm`;
+    }
+    const x2 = M.none ? 186 : wx - 2;
+    for (let k = 0; k < 3; k++){
+      const x = 46 + (x2 - 46) * (k + 1) / 4;
+      el('path', {d:`M${x},50 q6,21 0,42`, fill:'none', stroke:'var(--accent)', 'stroke-width':1.6, opacity:.25 + k * .2}, beam);
+    }
+    el('line', {x1:46, x2, y1:71, y2:71, stroke:'var(--muted)', 'stroke-width':1, 'stroke-dasharray':'3 3'}, beam);
+    if (M.none) el('text', {x:150, y:132, class:'dh'}, beam, '메아리가 돌아오지 않는다');
+    // OLED (drawScreen()과 같은 자리)
+    const ds = M.dist < 0 ? '---' : M.dist.toFixed(1);
+    setO(oDist, ds, 3);
+    oCm.setAttribute('x', OX + (ds.length * 18 + 2) * K); setO(oCm, 'cm', 1);
+    setO(oEcho, `echo ${M.echoUs} us`, 1);
+  }
+
+  function drawTimeline(M){
+    dyn.replaceChildren();
+    // Trig: 0ms에 10µs HIGH. 눈금에 맞추면 0.15px라 2px 막대로 그린다
+    const tLo = vy('trig', 0, 3.3), tHi = vy('trig', 3.3, 3.3);
+    el('path', {d:`M${XL},${tLo}H${XL + 4}V${tHi}H${XL + 6}V${tLo}H${XL + XW}`, fill:'none', stroke:C.cyan, 'stroke-width':2.2}, dyn);
+    el('text', {x:XL + 10, y:tHi + 8, class:'t', style:`fill:${C.cyan}`}, dyn, '10µs');
+    // Echo(5V)와 GPIO19(분배기 가운데)
+    const e0 = RISE, e1 = RISE + M.echoHigh;
+    const wave = (row, v, col, w) => {
+      const lo = vy(row, 0, 5), hi = vy(row, v, 5);
+      let d = `M${XL},${lo}H${xs(e0)}V${hi}`;
+      d += e1 <= T_END ? `H${xs(e1)}V${lo}H${XL + XW}` : `H${XL + XW}`;
+      el('path', {d, fill:'none', stroke:col, 'stroke-width':w, 'stroke-linejoin':'round'}, dyn);
+    };
+    wave('echo', 5, C.pink, 2.4);
+    wave('gpio', M.vMid, M.seen ? C.pink : 'var(--muted)', 2.4);
+    if (e1 > T_END) el('text', {x:XL + XW - 2, y:vy('echo', 5, 5) - 4, class:'t', 'text-anchor':'end'}, dyn, `→ 약 ${NO_ECHO_HIGH}ms 뒤에 LOW`);
+    else el('text', {x:(xs(e0) + xs(e1)) / 2, y:vy('echo', 5, 5) - 4, class:'t', 'text-anchor':'middle', style:`fill:${C.pink}`}, dyn,
+      `${Math.round(M.echoHigh * 1000)}µs`);
+    el('text', {x:e1 > 20 ? XL + 24 : xs(e1) + 4, y:Math.min(vy('gpio', M.vMid, 5), yth) - 4, class:'t', style:M.seen ? `fill:${C.pink}` : 'fill:var(--accent)'}, dyn,
+      M.seen ? `${M.vMid.toFixed(2)}V → HIGH로 읽힘` : `${M.vMid.toFixed(2)}V → 기준보다 낮아 LOW로 읽힘`);
+    // pulseIn()이 loop()를 붙잡는 구간
+    el('rect', {x:XL, y:194, width:xs(M.waitMs) - XL, height:12, rx:3, fill:'var(--hl)', opacity:.75}, dyn);
+    const long = M.waitMs > 20;   // 막대가 길면 글자를 막대 안쪽 끝에 쓴다
+    el('text', {x:long ? xs(M.waitMs) - 4 : xs(M.waitMs) + 4, y:204, class:'t', 'text-anchor':long ? 'end' : 'start', style:long ? 'fill:#fff' : 'fill:var(--ink)'}, dyn,
+      M.ok ? `${M.waitMs.toFixed(1)}ms 멈춤 → 반환값 ${M.echoUs}` : '30ms 멈춤 → 타임아웃, 반환값 0');
+  }
+
+  function explain(M){
+    if (M.swap){
+      say.innerHTML = `저항을 바꿔 꽂아서 GPIO19에 <b>${M.vMid.toFixed(2)}V</b>만 온다. 기준(약 ${VTH.toFixed(2)}V)보다 낮아 ESP32는 Echo가 <b>계속 LOW</b>인 줄 안다 → <code>pulseIn()</code>이 30ms 기다리다 0을 돌려준다.`;
+      sayWait.innerHTML = '실물에서는 "항상 ---, echo 0"으로 보인다. 같은 증상이 GPIO19 선을 엉뚱한 열에 꽂았을 때도 나온다.';
+    } else if (M.none){
+      say.innerHTML = `앞에 아무것도 없으면 메아리가 안 와서 센서가 Echo를 약 ${NO_ECHO_HIGH}ms 동안 HIGH로 둔다. <code>pulseIn()</code>은 30ms에서 포기하고 0을 돌려준다.`;
+      sayWait.innerHTML = '이 30ms 동안 <code>loop()</code>는 아무것도 못 한다. 버튼을 이때 누르면 30ms 늦게 알아챈다.';
+    } else if (!M.ok){
+      say.innerHTML = `${M.d}cm는 왕복 ${(M.echoHigh).toFixed(1)}ms라 30ms 안에 Echo가 안 끝난다 → 타임아웃, 0.`;
+      sayWait.innerHTML = '타임아웃 30000µs는 약 5m까지 기다리는 값이다. HC-SR04가 믿을 만한 범위는 4m까지다.';
+    } else if (M.dist < 0){
+      say.innerHTML = `Echo ${M.echoUs}µs → ${(M.echoUs / 58).toFixed(1)}cm. 값은 나왔지만 2~400cm 밖이라 <code>distanceCm = -1</code>, 화면은 <code>---</code>.`;
+      sayWait.innerHTML = M.d < 2 ? '2cm보다 가까우면 쏜 소리와 메아리가 겹쳐서 실물은 값이 엉뚱하게 나온다.' : '400cm보다 멀면 메아리가 약해서 실물은 값이 들쭉날쭉하다.';
+    } else {
+      say.innerHTML = `Echo가 <b>${M.echoUs}µs</b> HIGH → <code>${M.echoUs} / 58 = ${M.dist.toFixed(1)}</code>cm. 분배기 가운데는 ${M.vMid.toFixed(2)}V라 HIGH로 읽힌다.`;
+      sayWait.innerHTML = `<code>pulseIn()</code>이 <code>loop()</code>를 약 <b>${M.waitMs.toFixed(1)}ms</b> 붙잡는다. 멀어질수록 길어진다 (최대 30ms).`;
+    }
+  }
+
+  // MEASURE_INTERVAL_MS(200ms)마다 measureDistance() 한 번 + 시리얼 한 줄
+  function measure(){
+    const M = model();
+    const ms = Math.floor(M.waitMs);   // measureUs / 1000 (정수 나눗셈)
+    serialLine(M.dist < 0 ? `[초음파] --- (메아리 없음 또는 범위 밖, echo ${M.echoUs} µs, 측정 ${ms} ms)`
+                          : `[초음파] ${M.dist.toFixed(1)} cm (echo ${M.echoUs} µs, 측정 ${ms} ms)`);
+    hl(TRIG_LINES, 60); hl([PULSE_LINE], 150); hl(CONV_LINES, 150);
+    drawDevice(M);
+  }
+  function redraw(){ const M = model(); drawDevice(M); drawTimeline(M); explain(M); }
+
+  // 코드 줄 밝히기. 측정이 켜져 있거나 아직 꺼지지 않은 하이라이트가 있을 때만 다음 프레임을 예약한다
+  // (꺼 두면 화면을 계속 다시 그리지 않게)
+  let painting = false;
+  function paintCode(){
+    const now = performance.now();
+    let lit = false;
+    codeEl.querySelectorAll('.l').forEach(l => {
+      const n = +l.dataset.ln;
+      const on = (hlUntil[n] || 0) > now;
+      if (on) lit = true;
+      l.classList.toggle('on', on);
+      l.classList.toggle('wait', n === PULSE_LINE);
+    });
+    painting = !!timer || lit;
+    if (painting) requestAnimationFrame(paintCode);
+  }
+
+  // 측정 켜기/끄기. 켜면 200ms마다 measure(), 끄면 setInterval을 멈춘다
+  const runBtn = $('simRun'), runV = $('simRunV');
+  let timer = null;
+  function setRun(on){
+    if (on === !!timer) return;
+    if (on){
+      timer = setInterval(measure, 200);
+      measure();
+      if (!painting){ painting = true; requestAnimationFrame(paintCode); }
+    } else {
+      clearInterval(timer); timer = null;
+      serialLine('(측정 멈춤)');
+    }
+    runBtn.textContent = on ? '■ 측정 끄기' : '▶ 측정 켜기';
+    runBtn.setAttribute('aria-pressed', String(on));
+    runV.textContent = on ? '0.2초마다 측정 중' : '멈춤';
+  }
+  runBtn.addEventListener('click', () => setRun(!timer));
+
+  ['', '=== Phase 1-2 초음파 거리 ===', 'OLED 켜짐: 0x3C', '센서 앞에 손을 가까이 했다 멀리 해 보세요'].forEach(t => serialLine(t));
+  for (const inp of [distIn, noneIn, swapIn]) inp.addEventListener('input', redraw);
+  redraw();
+  paintCode();   // 처음엔 꺼진 상태. 한 번만 그려서 pulseIn 줄 표시를 해 둔다
+})();
+
+const m = /step=(\d)/.exec(location.hash);
+go(m ? +m[1] : 0);
+})();
+</script>
+</body>
+</html>

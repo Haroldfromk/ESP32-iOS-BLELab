@@ -1,6 +1,6 @@
 # ESP32-iOS-BLELab
 
-Hands-on lab for ESP32 and iOS over Bluetooth Low Energy. Firmware and CoreBluetooth logic written by hand, with sensor experiments, a BLE radar, and detailed troubleshooting logs.
+Hands-on lab for ESP32 and iOS over Bluetooth Low Energy. CoreBluetooth logic written by hand, firmware written with AI against a hand-written protocol spec, with sensor experiments, a BLE radar, and detailed troubleshooting logs.
 
 ## 첫 프로젝트: BLE Radar
 
@@ -25,5 +25,5 @@ Phase 0 (준비) 진행 중
 | `docs/troubleshooting/` | 디버깅 기록 |
 
 ## AI 사용 범위
-UI(SwiftUI View)와 프로젝트 뼈대만 AI가 작성했다. 펌웨어, BLE, 파서, ViewModel 로직은 직접 작성했다.
-<!-- TODO(Phase 5): 아키텍처 다이어그램, 데모 영상, 한계 요약 -->
+UI(SwiftUI View), ESP32 펌웨어, 프로젝트 뼈대는 AI가 작성했다. iOS의 BLE, Parser, ViewModel 로직과 테스트, BLE 패킷의 바이트 구조(`docs/protocol.md`)는 직접 작성했다.
+<!-- TODO(Phase 6): 아키텍처 다이어그램, 데모 영상, 한계 요약 -->
