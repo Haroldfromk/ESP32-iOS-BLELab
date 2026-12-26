@@ -1,0 +1,23 @@
+# Control Service (Phase 2). 형식: 이름 | hex | 기대값
+version_1            | 01       | version=1
+led_off              | 00       | on=0
+led_on               | 01       | on=1
+led_bad_value        | 02       | reject
+led_empty            |          | reject
+led_too_long         | 01 00    | reject
+button_first         | 00 01    | seq=0 event=1
+button_last_seq      | FF 01    | seq=255 event=1
+servo_min            | 00       | angle=0
+servo_mid            | 5A       | angle=90
+servo_max            | B4       | angle=180
+servo_over           | B5       | reject
+text_hello           | 48 65 6C 6C 6F | text=Hello
+text_one_space       | 20       | text= 
+text_20_bytes        | 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50 51 52 53 54 | text=ABCDEFGHIJKLMNOPQRST
+text_korean          | ED 95 9C | reject
+text_newline         | 41 0A    | reject
+text_empty           |          | reject
+text_21_bytes        | 41 42 43 44 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50 51 52 53 54 55 | reject
+distance_30cm        | 00 1E 00 | seq=0 cm=30
+distance_300cm       | 07 2C 01 | seq=7 cm=300
+distance_failed      | 08 FF FF | seq=8 cm=none

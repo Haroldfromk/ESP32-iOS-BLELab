@@ -1,0 +1,21 @@
+# Radar Service (Phase 3, 4). 형식: 이름 | hex | 기대값
+sonar_90deg_300cm    | 01 11 5A 2C 01 | seq=17 angle=90 cm=300
+sonar_0deg_2cm       | 01 00 00 02 00 | seq=0 angle=0 cm=2
+sonar_failed         | 01 FF B4 FF FF | seq=255 angle=180 cm=none
+ble_new_test_beacon  | 02 00 78 56 34 12 FF FF C4 01 | seq=0 id=305419896 company=65535 rssi=-60 new=1 confidence=0
+ble_meta_known       | 02 2A EF BE AD DE AB 01 B5 04 | seq=42 id=3735928559 company=427 rssi=-75 new=0 confidence=2
+ble_mid_confidence   | 02 2B 01 00 00 00 53 0D A6 02 | seq=43 id=1 company=3411 rssi=-90 new=0 confidence=1
+count_busy           | 03 05 2C 01 78 00 1E | seq=5 total=300 apple=120 window=30
+count_zero           | 03 06 00 00 00 00 1E | seq=6 total=0 apple=0 window=30
+config_mode_sonar    | 01 00    | mode=0
+config_mode_ble      | 01 01    | mode=1
+config_mode_bad      | 01 02    | reject
+config_threshold_80  | 02 B0    | threshold=-80
+config_threshold_0   | 02 00    | threshold=0
+config_threshold_min | 02 9C    | threshold=-100
+config_threshold_bad | 02 9B    | reject
+config_threshold_pos | 02 05    | reject
+config_unknown       | 03 00    | reject
+config_too_short     | 01       | reject
+status_boot          | 01 00 AB 00 01 | version=1 mode=0 threshold=-85 major=0 minor=1
+status_ble_80        | 01 01 B0 00 01 | version=1 mode=1 threshold=-80 major=0 minor=1
